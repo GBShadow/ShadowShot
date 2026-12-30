@@ -38,7 +38,9 @@ int main(void) {
     }
     mode = 2; frees = volatile_frees = 0;
     ok &= take_shot("shot.bmp") == -1 && frees == 0 && volatile_frees == 0;
+    mode = 0; display_error = 0; bitmap_error = -2; frees = volatile_frees = 0;
+    ok &= take_shot("shot.bmp") == -2 && frees == 1 && volatile_frees == 0;
     if (!ok) { fprintf(stderr, "capture test failed\n"); return 1; }
-    puts("capture: 9 scenarios passed");
+    puts("capture: 10 scenarios passed");
     return 0;
 }

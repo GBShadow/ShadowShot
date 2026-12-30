@@ -2,9 +2,10 @@
 #include <string.h>
 #include "sfo.h"
 static unsigned char input[4096];
-static int length, position, short_read;
+static int length, position, short_read, chunk_size;
 int sceIoRead(int fd, void *dst, int size) {
     (void)fd;
+    if (chunk_size && position >= 190 && size > chunk_size) size = chunk_size;
     if (short_read || size < 0 || position + size > length) return 0;
     memcpy(dst, input + position, size); position += size; return size;
 }
@@ -18,7 +19,7 @@ static void fixture(void) {
     i[1].key_offset = 8; i[1].data_type = 2; i[1].value_size = 6; i[1].value_size_with_padding = 8; i[1].data_offset = 12;
     memcpy(input + h->key_offset, "DISC_ID\0TITLE\0", 14);
     memcpy(input + 68, "ULUS12345", 10); memcpy(input + 80, "Title", 6);
-    length = 88; position = short_read = 0;
+    length = 88; position = short_read = chunk_size = 0;
 }
 int main(void) {
     char buffer[4096], result[128];
@@ -39,13 +40,19 @@ int main(void) {
     fixture(); length = 3000; ok &= read_sfo_id(1, buffer, length, result, sizeof(result)) == 1 && strcmp(result, "ULUS12345") == 0;
     fixture(); length = 208; idx[1].value_size_with_padding = 128; input[90] = 0x5a;
     memset(result, 0, sizeof(result)); ok &= read_sfo_title(1, buffer, length, result, sizeof(result)) == sizeof(result) && result[10] == 0x5a;
+    fixture(); length = 208; memset(input + 190, 0x5a, 18);
+    memset(result, 0, sizeof(result)); ok &= read_sfo_title(1, buffer, 190, result, sizeof(result)) == sizeof(result) &&
+        memcmp(result, input + 80, sizeof(result)) == 0;
+    position = 0; chunk_size = 3;
+    memset(result, 0, sizeof(result)); ok &= read_sfo_title(1, buffer, 190, result, sizeof(result)) == sizeof(result) &&
+        memcmp(result, input + 80, sizeof(result)) == 0;
     {
         FILE *file = fopen("xmb.sfo", "rb");
         int bytes = file ? (int)fread(input, 1, sizeof(input), file) : -1;
         if (file) fclose(file);
-        length = bytes; position = short_read = 0;
+        length = bytes; position = short_read = chunk_size = 0;
         ok &= bytes == 236 && read_sfo_title(1, buffer, length, result, sizeof(result)) == sizeof(result) && strcmp(result, "XMB") == 0;
     }
     if (!ok) { fputs("SFO test failed\n", stderr); return 1; }
-    puts("SFO: 14 scenarios passed"); return 0;
+    puts("SFO: 16 scenarios passed"); return 0;
 }

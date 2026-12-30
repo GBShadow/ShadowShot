@@ -2,24 +2,42 @@
 #include <string.h>
 #include "pspiofilemgr.h"
 #include "logger.h"
-static char saved[128];
-static int close_count, open_flags, open_fail;
+static char saved[128], opened_path[64];
+static int close_count, open_flags, open_fail, length, short_write, close_fail;
 int sceIoOpen(const char *path, int flags, int mode) {
     (void)mode;
     open_flags = flags;
-    return open_fail || strcmp(path, LOGFILE) ? -1 : 1;
+    if ((strncmp(path, "ms0:", 4) == 0 && (open_fail & 1)) ||
+        (strncmp(path, "ef0:", 4) == 0 && (open_fail & 2))) return -1;
+    strcpy(opened_path, path);
+    return 1;
 }
 int sceIoWrite(int fd, const void *data, int size) {
-    if (fd != 1 || size < 0 || size >= (int)sizeof(saved)) return -1;
-    memcpy(saved, data, size); saved[size] = 0; return size;
+    if (fd != 1 || size < 0 || size >= (int)sizeof(saved) - length) return -1;
+    if (short_write && size > 3) size = 3;
+    memcpy(saved + length, data, size); length += size; saved[length] = 0; return size;
 }
-int sceIoClose(int fd) { if (fd == 1) close_count++; return 0; }
+int sceIoClose(int fd) { if (fd == 1) close_count++; return close_fail ? -1 : 0; }
 int main(void) {
     const char message[] = "Failed to remove incomplete BMP\n";
     int ok = kwrite(LOGFILE, message, sizeof(message) - 1) == sizeof(message) - 1 &&
         strcmp(saved, message) == 0 && close_count == 1 && (open_flags & PSP_O_APPEND);
     open_fail = 1;
     ok &= kwrite(LOGFILE, message, sizeof(message) - 1) == 0 && close_count == 1;
+    length = 0; short_write = 1;
+    ok &= klog_error("ef0:/PSP/SCREENSHOT", message, sizeof(message) - 1) == 0 &&
+        strcmp(opened_path, "ef0:/prxshot.log") == 0 && strcmp(saved, message) == 0;
+    length = 0; open_fail = 1;
+    ok &= klog_error("ms0:/PSP/SCREENSHOT", message, sizeof(message) - 1) == 0 &&
+        strcmp(opened_path, "ef0:/prxshot.log") == 0 && strcmp(saved, message) == 0;
+    open_fail = 3;
+    ok &= klog_error("ef0:/PSP/SCREENSHOT", message, sizeof(message) - 1) == -1;
+    open_fail = 0; close_fail = 1; length = 0;
+    ok &= klog_error("ef0:/PSP/SCREENSHOT", message, sizeof(message) - 1) == -1;
+    close_fail = 0;
+    ok &= klog_error(NULL, message, sizeof(message) - 1) == -1;
+    ok &= klog_error("ef0:/PSP/SCREENSHOT", message, 0) == -1;
+    ok &= klog_error("ef0:/PSP/SCREENSHOT", NULL, 4) == -1;
     if (!ok) { fputs("logger test failed\n", stderr); return 1; }
-    puts("logger: append and open failure passed"); return 0;
+    puts("logger: append, short writes, fallback, guards and failures passed"); return 0;
 }

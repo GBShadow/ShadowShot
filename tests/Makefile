@@ -38,9 +38,10 @@ $(BUILD_DIR)/test_sfo: tests/test_sfo.c sfo.c sfo.h
 	python -c "import os; os.makedirs('$(BUILD_DIR)', exist_ok=True)"
 	$(CC) $(CFLAGS) tests/test_sfo.c sfo.c -o $(BUILD_DIR)/test_sfo
 
-$(BUILD_DIR)/test_pbp_write: tests/test_pbp_write.c pbp.c
+$(BUILD_DIR)/test_pbp_write: tests/test_pbp_write.c tests/extract_capture.py main.c pbp.c logger.c
 	python -c "import os; os.makedirs('$(BUILD_DIR)', exist_ok=True)"
-	$(CC) $(CFLAGS) tests/test_pbp_write.c pbp.c -o $(BUILD_DIR)/test_pbp_write
+	python tests/extract_capture.py
+	$(CC) $(CFLAGS) tests/test_pbp_write.c pbp.c logger.c -o $(BUILD_DIR)/test_pbp_write
 
 $(BUILD_DIR)/test_loop: tests/test_loop.c tests/extract_capture.py main.c
 	python -c "import os; os.makedirs('$(BUILD_DIR)', exist_ok=True)"

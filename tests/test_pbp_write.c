@@ -3,9 +3,14 @@
 #include "pspiofilemgr.h"
 #include "pbp.h"
 #include "sfo.h"
+#include "logger.h"
 
 static unsigned char output[4096], allocation[2][4096];
-static int position[4], opened[4], exists, fail_at, step, removed, output_len, remove_failure;
+static int position[5], opened[5], exists, fail_at, step, removed, output_len, remove_failure, log_open_fail;
+static char screenshot_basedir[32] = "ef0:/shots", eboot_path[128], log_output[128];
+static int log_length;
+static void update_xmb_cache(void) {}
+#include "build/pbp_thread.inc"
 static int allocated[2], alloc_error, nested_trigger, nested_seen;
 static int should_fail(void) { return ++step == fail_at; }
 int sceKernelInitKeyConfig(void) { return 1; }
@@ -27,6 +32,10 @@ int read_sfo_id(int fd, char *buf, int size, char *id, int idsize) { (void)fd; (
 int read_sfo_title(int fd, char *buf, int size, char *id, int idsize) { return read_sfo_id(fd, buf, size, id, idsize); }
 int sceIoOpen(const char *path, int flags, int mode) {
     int fd; (void)mode;
+    if (!strcmp(path, "ef0:/prxshot.log") || !strcmp(path, "ms0:/prxshot.log")) {
+        if (log_open_fail) return -1;
+        opened[4] = 1; return 4;
+    }
     if (should_fail()) return -1;
     if (flags & PSP_O_CREAT) { if (exists) return -1; exists = 1; fd = 1; }
     else if (strstr(path, "xmb.sfo")) fd = 2;
@@ -42,16 +51,22 @@ int sceIoRead(int fd, void *buf, int size) {
     memset(buf, fd == 2 ? 0x11 : 0x33, size); position[fd] += size; return size;
 }
 int sceIoWrite(int fd, const void *buf, int size) {
+    if (fd == 4) {
+        if (size < 0 || size >= (int)sizeof(log_output) - log_length) return -1;
+        memcpy(log_output + log_length, buf, size); log_length += size; log_output[log_length] = 0;
+        return size;
+    }
     if (should_fail() || fd != 1 || size < 0 || size > (int)sizeof(output) - position[fd]) return -1;
     memcpy(output + position[fd], buf, size); position[fd] += size;
-    if (position[fd] > output_len) output_len = position[fd]; return size;
+    if (position[fd] > output_len) output_len = position[fd];
+    return size;
 }
 int sceIoLseek32(int fd, int offset, int whence) {
     if (should_fail()) return -1;
     position[fd] = (whence == PSP_SEEK_END ? (fd == 2 ? 20 : 4) : 0) + offset;
     return position[fd];
 }
-int sceIoClose(int fd) { int fail = should_fail(); opened[fd] = 0; return fail ? -1 : 0; }
+int sceIoClose(int fd) { int fail = fd == 4 ? 0 : should_fail(); opened[fd] = 0; return fail ? -1 : 0; }
 int sceIoRemove(const char *path) { (void)path; removed++; if (remove_failure) return -1; exists = 0; return 0; }
 static void reset(void) { memset(position, 0, sizeof(position)); memset(opened, 0, sizeof(opened)); memset(output, 0, sizeof(output)); memset(allocated, 0, sizeof(allocated)); exists = step = removed = output_len = alloc_error = nested_seen = nested_trigger = remove_failure = 0; }
 int main(void) {
@@ -68,6 +83,12 @@ int main(void) {
     ok &= exists && removed == 0 && !allocated[0];
     reset(); fail_at = 2; remove_failure = 1;
     ok &= write_pbp("ms0:/shots", NULL, "ms0:/plugin/prxshot.prx") == -2 && exists && removed == 1 && !allocated[0];
+    reset(); fail_at = 2; remove_failure = 1; log_length = 0; log_open_fail = 0;
+    ok &= pbp_thread_start(0, "ms0:/plugin/prxshot.prx") == -2 && exists && removed == 1 &&
+        !opened[4] && strcmp(log_output, "Failed to remove incomplete PSCM.DAT\n") == 0;
+    reset(); fail_at = 2; remove_failure = 1; log_length = 0; log_open_fail = 1;
+    ok &= pbp_thread_start(0, "ms0:/plugin/prxshot.prx") == -3 && exists && removed == 1 && !opened[4];
+    log_open_fail = 0;
     reset(); fail_at = -1; nested_trigger = 1;
     ok &= write_pbp("ms0:/shots", NULL, "ms0:/plugin/prxshot.prx") == 0 && nested_seen && !allocated[0] && !allocated[1] && !alloc_error;
     reset(); fail_at = -1;
