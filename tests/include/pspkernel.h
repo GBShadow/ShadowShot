@@ -8,4 +8,5 @@ int sceIoOpen(const char *path, int flags, int mode);
 int sceIoWrite(int fd, const void *data, int size);
 int sceIoClose(int fd);
 int sceIoRemove(const char *path);
+int sceIoRead(int fd, void *data, int size);
 #endif

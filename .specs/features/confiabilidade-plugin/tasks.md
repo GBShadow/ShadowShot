@@ -97,6 +97,7 @@ T1 -> T2 -> T3 -> T4 -> T5 -> T6 -> T7 -> T8 -> T9 -> T10 -> T11 -> T12
 **Gate**: Host e Sanitizer quando suportado.
 
 ### T7: Validar estrutura SFO
+**Status**: Concluída para entradas verificadas; onze cenários locais e build PSP aprovados. Compatibilidade de IDs de homebrew com metadados históricos não foi verificada em PSP.
 **What**: Validar cabeçalho, índices, chaves, valores, terminação e capacidades antes de ler ou copiar dados SFO.
 **Where**: `sfo.c`
 **Depends on**: T6
