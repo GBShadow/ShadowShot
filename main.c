@@ -92,18 +92,18 @@ int take_shot(const char *path) {
 	SceUID block_id = -1;
 	int frame_width, pixel_format;
 	unsigned int ptr;
+	int result = -1;
 	void *mem = get_mem(BMP_SIZE, &block_id);
 	if(mem) {
 		sceDisplayWaitVblankStart();
 		if(sceDisplayGetFrameBuf(&frame_addr, &frame_width, &pixel_format, PSP_DISPLAY_SETBUF_NEXTFRAME) >= 0 && frame_addr) {
 			ptr = (unsigned int)frame_addr;
 			ptr |= ptr & 0x80000000 ?  0xA0000000 : 0x40000000;
-			bitmapWrite((void *)ptr, mem, pixel_format, frame_width, path);
-			block_id >= 0 ? kfree(block_id) : kfree_volatile();
-			return 0;
+			result = bitmapWrite((void *)ptr, mem, pixel_format, frame_width, path);
 		}
+		block_id >= 0 ? kfree(block_id) : kfree_volatile();
 	}
-	return -1;
+	return result;
 }
 
 int update_filename(const char *basedir, char *filename) {

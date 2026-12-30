@@ -4,12 +4,18 @@ BUILD_DIR = tests/build
 EXE = $(BUILD_DIR)/test_bitmap
 
 .PHONY: test sanitize clean
-test: $(EXE)
+test: $(EXE) $(BUILD_DIR)/test_capture
 	$(EXE) $(TEST_ARGS)
+	$(BUILD_DIR)/test_capture
 
 $(EXE): tests/test_bitmap.c bitmap.c bitmap.h tests/include/pspkernel.h tests/include/pspdisplay.h
 	python -c "import os; os.makedirs('$(BUILD_DIR)', exist_ok=True)"
 	$(CC) $(CFLAGS) tests/test_bitmap.c bitmap.c -o $(EXE)
+
+$(BUILD_DIR)/test_capture: tests/test_capture.c tests/extract_capture.py main.c
+	python -c "import os; os.makedirs('$(BUILD_DIR)', exist_ok=True)"
+	python tests/extract_capture.py
+	$(CC) $(CFLAGS) tests/test_capture.c -o $(BUILD_DIR)/test_capture
 
 sanitize:
 	python -c "import os; os.makedirs('$(BUILD_DIR)', exist_ok=True)"

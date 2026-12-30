@@ -65,6 +65,7 @@ T1 -> T2 -> T3 -> T4 -> T5 -> T6 -> T7 -> T8 -> T9 -> T10 -> T11 -> T12
 **Gate**: Host e Sanitizer quando suportado.
 
 ### T4: Encerrar corretamente a captura
+**Status**: Concluída; nove cenários da função real extraída, incluindo falhas e alocação volátil, e build PSP aprovados.
 **What**: Garantir propriedade e liberação da memória em todos os caminhos e propagar falhas do bitmap ao chamador.
 **Where**: `main.c`
 **Depends on**: T3
