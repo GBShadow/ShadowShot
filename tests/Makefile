@@ -1,0 +1,20 @@
+CC = gcc
+CFLAGS = -std=c99 -Wall -Wextra -Itests/include -I.
+BUILD_DIR = tests/build
+EXE = $(BUILD_DIR)/test_bitmap
+
+.PHONY: test sanitize clean
+test: $(EXE)
+	$(EXE) $(TEST_ARGS)
+
+$(EXE): tests/test_bitmap.c bitmap.c bitmap.h tests/include/pspkernel.h tests/include/pspdisplay.h
+	python -c "import os; os.makedirs('$(BUILD_DIR)', exist_ok=True)"
+	$(CC) $(CFLAGS) tests/test_bitmap.c bitmap.c -o $(EXE)
+
+sanitize:
+	python -c "import os; os.makedirs('$(BUILD_DIR)', exist_ok=True)"
+	$(CC) $(CFLAGS) -fsanitize=address,undefined -fno-omit-frame-pointer tests/test_bitmap.c bitmap.c -o $(BUILD_DIR)/test_bitmap_sanitize
+	$(BUILD_DIR)/test_bitmap_sanitize
+
+clean:
+	python -c "import shutil; shutil.rmtree('$(BUILD_DIR)', ignore_errors=True)"
