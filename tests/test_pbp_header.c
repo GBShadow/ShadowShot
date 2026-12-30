@@ -25,9 +25,8 @@ int sceIoRead(int fd, void *target, int size) {
 }
 #include "build/pbp_header.inc"
 static char storage[BUFFER_SIZE];
-static void *buffer = storage;
-static int buffer_id;
 static void *kalloc(int size, const char *name, int *id, int part, int type) { (void)size; (void)name; (void)id; (void)part; (void)type; return storage; }
+static void kfree(int id) { (void)id; }
 int sceIoOpen(const char *path, int flags, int mode) { (void)path; (void)flags; (void)mode; position = 0; return 1; }
 int sceIoClose(int fd) { (void)fd; return 0; }
 int read_sfo_id(SceUID fd, char *buf, int size, char *id, int id_size) {

@@ -117,6 +117,7 @@ T1 -> T2 -> T3 -> T4 -> T5 -> T6 -> T7 -> T8 -> T9 -> T10 -> T11 -> T12
 **Gate**: Host e Sanitizer quando suportado.
 
 ### T9: Garantir propriedade do buffer PBP
+**Status**: Concluída; buffers por chamada, duas tentativas consecutivas e interleaving controlado testados; build PSP aprovado.
 **What**: Eliminar uso de buffer liberado e estabelecer acesso seguro entre leitura e thread de criação.
 **Where**: `pbp.c`
 **Depends on**: T8

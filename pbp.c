@@ -30,10 +30,6 @@
 
 #define BUFFER_SIZE 4096
 
-int buffer_id = -1;
-void *buffer = NULL;
-int pic1 = -1;
-
 static int read_pbp_header(SceUID fd, struct pbp *header) {
     unsigned int offsets[8];
     int file_size = sceIoLseek32(fd, 0, PSP_SEEK_END);
@@ -55,8 +51,8 @@ static int read_pbp_header(SceUID fd, struct pbp *header) {
 int read_gameid(const char *path, char *id_buf, int id_size) {
     struct pbp pbp_data;
     int res = 0;
-    if(!buffer)
-        buffer = kalloc(BUFFER_SIZE, "pbp_blk", &buffer_id, PSP_MEMORY_PARTITION_KERNEL, PSP_SMEM_Low);
+    int buffer_id = -1;
+    void *buffer = kalloc(BUFFER_SIZE, "pbp_blk", &buffer_id, PSP_MEMORY_PARTITION_KERNEL, PSP_SMEM_Low);
     if(!buffer) {
         kprintf("Cannot allocate pbp buffer\n");
         return 0;
@@ -67,6 +63,7 @@ int read_gameid(const char *path, char *id_buf, int id_size) {
         if (size > 0) res = read_sfo_id(fd, buffer, size, id_buf, id_size);
         sceIoClose(fd);
     }
+    kfree(buffer_id);
     return res;
 }
 
@@ -75,8 +72,8 @@ int generate_gameid(const char *path, char *id_buf, int id_size) {
     struct pbp pbp_data;
     char title[128];
     int res = 0;
-    if(!buffer)
-        buffer = kalloc(BUFFER_SIZE, "pbp_blk", &buffer_id, PSP_MEMORY_PARTITION_KERNEL, PSP_SMEM_Low);
+    int buffer_id = -1;
+    void *buffer = kalloc(BUFFER_SIZE, "pbp_blk", &buffer_id, PSP_MEMORY_PARTITION_KERNEL, PSP_SMEM_Low);
     if(!buffer) {
         kprintf("Cannot allocate pbp buffer\n");
         return 0;
@@ -101,6 +98,7 @@ int generate_gameid(const char *path, char *id_buf, int id_size) {
         }
         sceIoClose(fd);
     }
+    kfree(buffer_id);
     return res;
 }
 
@@ -114,7 +112,7 @@ static int write_all(SceUID fd, const void *data, int size) {
     return 0;
 }
 
-static int append_file(const char *path, SceUID fd, SceUID fdin, int imagesize) {
+static int append_file(const char *path, SceUID fd, SceUID fdin, int imagesize, void *buffer) {
     int size, remaining, result = -1, owns = !(fdin >= 0 && imagesize > 0);
     SceUID ifd = owns ? sceIoOpen(path, PSP_O_RDONLY, 0777) : fdin;
     if (ifd < 0) return -1;
@@ -143,8 +141,9 @@ void *create_path(void *buffer, const char *argp, const char *file) {
 }
 
 int write_pbp(const char *path, const char *eboot, void *argp) {
-    if(!buffer)
-        buffer = kalloc(BUFFER_SIZE, "pbp_blk", &buffer_id, PSP_MEMORY_PARTITION_KERNEL, PSP_SMEM_Low);
+    int buffer_id = -1;
+    int pic1;
+    void *buffer = kalloc(BUFFER_SIZE, "pbp_blk", &buffer_id, PSP_MEMORY_PARTITION_KERNEL, PSP_SMEM_Low);
     if(!buffer) {
         kprintf("Cannot allocate memory\n");
         return -1;
@@ -160,6 +159,7 @@ int write_pbp(const char *path, const char *eboot, void *argp) {
     SceUID pbp_fd = sceIoOpen(pbpname, PSP_O_RDWR | PSP_O_CREAT | PSP_O_EXCL, 0777);
     if(pbp_fd < 0) {
         kprintf("Failed to create %s: %08X\n", pbpname, pbp_fd);
+        kfree(buffer_id);
         return -1;
     }
     int api = sceKernelInitKeyConfig();
@@ -225,17 +225,15 @@ int write_pbp(const char *path, const char *eboot, void *argp) {
     }
     pbp_data.icon0_offset = pbp_data.sfo_offset + size;
     // write ICON0.PNG
-    { int copied = append_file(buffer, pbp_fd, sfo_fd, imgsize); if (copied < 0) goto cleanup; size = copied; }
+    { int copied = append_file(buffer, pbp_fd, sfo_fd, imgsize, buffer); if (copied < 0) goto cleanup; size = copied; }
 
     pbp_data.icon1_offset = pbp_data.icon0_offset + size;
     pbp_data.pic0_offset = pbp_data.icon0_offset + size;
     if(eboot) {
         if (sceIoLseek32(sfo_fd, pbp_data.pic1_offset, PSP_SEEK_SET) < 0) goto cleanup;
     }
-    if(pic1 < 0) {
-        create_path(buffer, argp, "prxshot.ini");
-        pic1 = ini_getbool("General", "CreatePic1", 1, buffer);
-    }
+    create_path(buffer, argp, "prxshot.ini");
+    pic1 = ini_getbool("General", "CreatePic1", 1, buffer);
     if(pic1) {
         imgsize = pbp_data.snd0_offset - pbp_data.pic1_offset;
         if((!eboot || pbp_data.pic1_offset != pbp_data.snd0_offset)  && api != PSP_INIT_KEYCONFIG_VSH) {
@@ -251,7 +249,7 @@ int write_pbp(const char *path, const char *eboot, void *argp) {
     pbp_data.pic1_offset = pbp_data.icon0_offset + size;
     // write PIC1.PNG
     if(pic1) {
-        int copied = append_file(buffer, pbp_fd, sfo_fd, imgsize);
+        int copied = append_file(buffer, pbp_fd, sfo_fd, imgsize, buffer);
         if (copied < 0) goto cleanup;
         size = copied;
     } else {
@@ -267,6 +265,7 @@ int write_pbp(const char *path, const char *eboot, void *argp) {
 cleanup:
     if (sfo_fd >= 0 && sceIoClose(sfo_fd) < 0) success = 0;
     if (sceIoClose(pbp_fd) < 0) success = 0;
+    kfree(buffer_id);
     if (!success && sceIoRemove(pbpname) < 0) return -2;
     return success ? 0 : -1;
 }
