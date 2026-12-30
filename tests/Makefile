@@ -4,10 +4,11 @@ BUILD_DIR = tests/build
 EXE = $(BUILD_DIR)/test_bitmap
 
 .PHONY: test sanitize clean
-test: $(EXE) $(BUILD_DIR)/test_capture $(BUILD_DIR)/test_filename
+test: $(EXE) $(BUILD_DIR)/test_capture $(BUILD_DIR)/test_filename $(BUILD_DIR)/test_pbp_header
 	$(EXE) $(TEST_ARGS)
 	$(BUILD_DIR)/test_capture
 	$(BUILD_DIR)/test_filename
+	$(BUILD_DIR)/test_pbp_header
 
 $(EXE): tests/test_bitmap.c bitmap.c bitmap.h tests/include/pspkernel.h tests/include/pspdisplay.h
 	python -c "import os; os.makedirs('$(BUILD_DIR)', exist_ok=True)"
@@ -22,6 +23,11 @@ $(BUILD_DIR)/test_filename: tests/test_filename.c tests/extract_capture.py main.
 	python -c "import os; os.makedirs('$(BUILD_DIR)', exist_ok=True)"
 	python tests/extract_capture.py
 	$(CC) $(CFLAGS) tests/test_filename.c -o $(BUILD_DIR)/test_filename
+
+$(BUILD_DIR)/test_pbp_header: tests/test_pbp_header.c tests/extract_capture.py pbp.c
+	python -c "import os; os.makedirs('$(BUILD_DIR)', exist_ok=True)"
+	python tests/extract_capture.py
+	$(CC) $(CFLAGS) tests/test_pbp_header.c -o $(BUILD_DIR)/test_pbp_header
 
 sanitize:
 	python -c "import os; os.makedirs('$(BUILD_DIR)', exist_ok=True)"

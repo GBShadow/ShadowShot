@@ -34,6 +34,24 @@ int buffer_id = -1;
 void *buffer = NULL;
 int pic1 = -1;
 
+static int read_pbp_header(SceUID fd, struct pbp *header) {
+    unsigned int offsets[8];
+    int file_size = sceIoLseek32(fd, 0, PSP_SEEK_END);
+    if (file_size < (int)sizeof(*header) || sceIoLseek32(fd, 0, PSP_SEEK_SET) < 0 ||
+        sceIoRead(fd, header, sizeof(*header)) != sizeof(*header) ||
+        memcmp(header->id, "\0PBP", 4) != 0) return -1;
+    offsets[0] = header->sfo_offset; offsets[1] = header->icon0_offset;
+    offsets[2] = header->icon1_offset; offsets[3] = header->pic0_offset;
+    offsets[4] = header->pic1_offset; offsets[5] = header->snd0_offset;
+    offsets[6] = header->psp_offset; offsets[7] = header->psar_offset;
+    if (offsets[0] < sizeof(*header)) return -1;
+    for (int i = 0; i < 8; i++)
+        if (offsets[i] > (unsigned int)file_size || (i && offsets[i] < offsets[i - 1])) return -1;
+    if (offsets[1] - offsets[0] < sizeof(struct sfo) || offsets[1] - offsets[0] > BUFFER_SIZE / 2) return -1;
+    if (sceIoLseek32(fd, offsets[0], PSP_SEEK_SET) != (int)offsets[0]) return -1;
+    return offsets[1] - offsets[0];
+}
+
 int read_gameid(const char *path, char *id_buf, int id_size) {
     struct pbp pbp_data;
     int res = 0;
@@ -45,9 +63,8 @@ int read_gameid(const char *path, char *id_buf, int id_size) {
     }
     SceUID fd = sceIoOpen(path, PSP_O_RDONLY, 0777);
     if(fd >= 0) {
-        sceIoRead(fd, &pbp_data, sizeof(struct pbp));
-        int size = pbp_data.icon0_offset - pbp_data.sfo_offset;
-        res = read_sfo_id(fd, buffer, size, id_buf, id_size);
+        int size = read_pbp_header(fd, &pbp_data);
+        if (size > 0) res = read_sfo_id(fd, buffer, size, id_buf, id_size);
         sceIoClose(fd);
     }
     return res;
@@ -68,9 +85,8 @@ int generate_gameid(const char *path, char *id_buf, int id_size) {
     SceUID fd = sceIoOpen(path, PSP_O_RDONLY, 0777);
     if(fd >= 0) {
         kprintf("Opened %s\n", path);
-        sceIoRead(fd, &pbp_data, sizeof(struct pbp));
-        int size = pbp_data.icon0_offset - pbp_data.sfo_offset;
-        res = read_sfo_title(fd, buffer, size, title, sizeof(title));
+        int size = read_pbp_header(fd, &pbp_data);
+        if (size > 0) res = read_sfo_title(fd, buffer, size, title, sizeof(title));
         if(res > 0) {
             kprintf("Title found: %s\n", title);
             // Just because all the Homebrew comes with the GAMEID of LocoRoco
@@ -166,8 +182,14 @@ void write_pbp(const char *path, const char *eboot, void *argp) {
     SceSize size;
     kprintf("Starting PSCM.DAT creation\n");
     if(eboot) {
-        sceIoRead(sfo_fd, &pbp_data, sizeof(struct pbp));
-        size = pbp_data.icon0_offset - pbp_data.sfo_offset;
+        int sfo_size = read_pbp_header(sfo_fd, &pbp_data);
+        if (sfo_size < 0) {
+            sceIoClose(sfo_fd);
+            sceIoClose(pbp_fd);
+            sceIoRemove(pbpname);
+            return;
+        }
+        size = sfo_size;
     } else {
         size = sceIoLseek32(sfo_fd, 0, PSP_SEEK_END);
         sceIoLseek32(sfo_fd, 0, PSP_SEEK_SET);

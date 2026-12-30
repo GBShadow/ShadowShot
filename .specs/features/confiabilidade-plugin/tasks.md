@@ -87,6 +87,7 @@ T1 -> T2 -> T3 -> T4 -> T5 -> T6 -> T7 -> T8 -> T9 -> T10 -> T11 -> T12
 **Gate**: Host e Sanitizer quando suportado.
 
 ### T6: Validar contêiner PBP
+**Status**: Concluída para cabeçalho e limites do contêiner; dez cenários host e build PSP passaram. O conteúdo SFO permanece pendente em T7.
 **What**: Verificar cabeçalho, leitura completa e offsets dentro do tamanho real do arquivo antes de acessar o SFO ou imagens.
 **Where**: `pbp.c`
 **Depends on**: T5
