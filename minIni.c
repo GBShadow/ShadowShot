@@ -75,6 +75,10 @@
   #endif
 #endif
 
+#if defined PORTABLE_STRNICMP
+int strnicmp(const char *s1, const char *s2, size_t n);
+#endif
+
 #if !defined INI_LINETERM
   #define INI_LINETERM    __T("\n")
 #endif
@@ -367,10 +371,9 @@ int ini_getbool(const TCHAR *Section, const TCHAR *Key, int DefValue, const TCHA
   int ret;
 
   ini_gets(Section, Key, __T(""), buff, sizearray(buff), Filename);
-  buff[0] = toupper(buff[0]);
-  if (buff[0]=='Y' || buff[0]=='1' || buff[0]=='T')
+  if (buff[0]=='Y' || buff[0]=='y' || buff[0]=='1' || buff[0]=='T' || buff[0]=='t')
     ret = 1;
-  else if (buff[0]=='N' || buff[0]=='0' || buff[0]=='F')
+  else if (buff[0]=='N' || buff[0]=='n' || buff[0]=='0' || buff[0]=='F' || buff[0]=='f')
     ret = 0;
   else
     ret = DefValue;
