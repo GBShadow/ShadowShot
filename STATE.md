@@ -1,6 +1,6 @@
 # Estado da tarefa
 
 - Objetivo: elaborar especificação para correções e melhorias do ShadowShot.
-- Estado: implementação em andamento; T1 a T4 concluídas com testes host e build PSP.
+- Estado: implementação em andamento; T1 a T5 concluídas com testes host e build PSP.
 - Decisões: confiabilidade primeiro; testes locais em C com stubs, build PSPSDK e roteiro manual no PSP confirmados pelo usuário. Preservar BMP e organização; comportamentos de falha permanecem hipóteses.
-- Próximo passo: implementar T5 e validar nomes. O GCC MinGW não possui bibliotecas dos sanitizers.
+- Próximo passo: implementar T6 e validar cabeçalhos PBP. O GCC MinGW não possui bibliotecas dos sanitizers.

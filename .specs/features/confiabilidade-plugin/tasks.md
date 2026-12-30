@@ -77,6 +77,7 @@ T1 -> T2 -> T3 -> T4 -> T5 -> T6 -> T7 -> T8 -> T9 -> T10 -> T11 -> T12
 ### Phase 2: Nomes e metadados
 
 ### T5: Validar nomes de captura
+**Status**: Concluída; sete cenários de nome e build PSP aprovados. O tratamento do nome esgotado no laço continua em T10.
 **What**: Validar o modelo configurado e formatar o caminho com capacidade explícita, usando padrão em entrada inválida.
 **Where**: `main.c`
 **Depends on**: T4

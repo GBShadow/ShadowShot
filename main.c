@@ -106,10 +106,40 @@ int take_shot(const char *path) {
 	return result;
 }
 
+static int valid_picture_format(const char *format) {
+    const char *p;
+    int numbers = 0;
+    if (strncmp(format, "%s/", 3) != 0) return 0;
+    p = format + 3;
+    while (*p) {
+        if (*p == '%') {
+            if (numbers || strncmp(p, "%04d", 4) != 0) return 0;
+            numbers = 1;
+            p += 4;
+        } else {
+            if (*p == '/' || *p == '\\' || (unsigned char)*p < 32) return 0;
+            p++;
+        }
+    }
+    return numbers && p - format >= 4 && strcmp(p - 4, ".bmp") == 0;
+}
+
+static void validate_picture_setting(int length) {
+    if (length >= (int)sizeof(picture) - 1 || !valid_picture_format(picture))
+        strcpy(picture, "%s/pic_%04d.bmp");
+}
+
 int update_filename(const char *basedir, char *filename) {
 	int end = last_id;
+	const char *format = valid_picture_format(picture) ? picture : "%s/pic_%04d.bmp";
 	do {
-		sprintf(filename, picture, basedir, last_id++);
+		int len = snprintf(filename, sizeof(screenshot_filename), format, basedir, last_id);
+		if (len < 0 || len >= (int)sizeof(screenshot_filename)) {
+			format = "%s/pic_%04d.bmp";
+			len = snprintf(filename, sizeof(screenshot_filename), format, basedir, last_id);
+			if (len < 0 || len >= (int)sizeof(screenshot_filename)) return -1;
+		}
+		last_id++;
 		if(last_id == MAX_IMAGES)
 			last_id = 0;
 		SceUID fd = sceIoOpen(filename, PSP_O_RDONLY, 0777);
@@ -278,7 +308,7 @@ static inline void read_settings(const char *argp) {
     kprintf("Read ScreenshotKey: %08X\n", key_button);
     key_timeout = ini_getl("General", "KeyTimeout", 0, ini_path);
     kprintf("Read KeyTimeout: %08X\n", key_timeout);
-    ini_gets("General", "ScreenshotName", "%s/pic_%04d.bmp", picture, sizeof(picture), ini_path);
+    validate_picture_setting(ini_gets("General", "ScreenshotName", "%s/pic_%04d.bmp", picture, sizeof(picture), ini_path));
     kprintf("Read ScreenshotName: %s\n", picture);
     force_ms0 = ini_getbool("General", "PSPGoUseMS0", 0, ini_path);
     clear_cache = ini_getbool("General", "XMBClearCache", 0, ini_path);
