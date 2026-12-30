@@ -1,5 +1,6 @@
 from pathlib import Path
 
+Path('tests/build').mkdir(parents=True, exist_ok=True)
 source = Path('main.c').read_text(encoding='utf-8')
 start = source.index('int pbp_thread_start(')
 end = source.index('\nint module_start_handler(', start)

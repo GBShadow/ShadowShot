@@ -46,9 +46,7 @@ $(BUILD_DIR)/test_loop: tests/test_loop.c tests/extract_capture.py main.c
 	$(CC) $(CFLAGS) tests/test_loop.c -o $(BUILD_DIR)/test_loop
 
 sanitize:
-	python -c "import os; os.makedirs('$(BUILD_DIR)', exist_ok=True)"
-	$(CC) $(CFLAGS) -fsanitize=address,undefined -fno-omit-frame-pointer tests/test_bitmap.c bitmap.c -o $(BUILD_DIR)/test_bitmap_sanitize
-	$(BUILD_DIR)/test_bitmap_sanitize
+	$(MAKE) -f tests/Makefile BUILD_DIR=tests/build-sanitize CFLAGS="$(CFLAGS) -fsanitize=address,undefined -fno-omit-frame-pointer" test
 
 clean:
 	python -c "import shutil; shutil.rmtree('$(BUILD_DIR)', ignore_errors=True)"
