@@ -5,7 +5,7 @@
 #include "sfo.h"
 
 static unsigned char output[4096], allocation[2][4096];
-static int position[4], opened[4], exists, fail_at, step, removed, output_len;
+static int position[4], opened[4], exists, fail_at, step, removed, output_len, remove_failure;
 static int allocated[2], alloc_error, nested_trigger, nested_seen;
 static int should_fail(void) { return ++step == fail_at; }
 int sceKernelInitKeyConfig(void) { return 1; }
@@ -52,8 +52,8 @@ int sceIoLseek32(int fd, int offset, int whence) {
     return position[fd];
 }
 int sceIoClose(int fd) { int fail = should_fail(); opened[fd] = 0; return fail ? -1 : 0; }
-int sceIoRemove(const char *path) { (void)path; removed++; exists = 0; return 0; }
-static void reset(void) { memset(position, 0, sizeof(position)); memset(opened, 0, sizeof(opened)); memset(output, 0, sizeof(output)); memset(allocated, 0, sizeof(allocated)); exists = step = removed = output_len = alloc_error = nested_seen = nested_trigger = 0; }
+int sceIoRemove(const char *path) { (void)path; removed++; if (remove_failure) return -1; exists = 0; return 0; }
+static void reset(void) { memset(position, 0, sizeof(position)); memset(opened, 0, sizeof(opened)); memset(output, 0, sizeof(output)); memset(allocated, 0, sizeof(allocated)); exists = step = removed = output_len = alloc_error = nested_seen = nested_trigger = remove_failure = 0; }
 int main(void) {
     struct pbp *h = (struct pbp *)output;
     int ok = 1, steps;
@@ -66,6 +66,8 @@ int main(void) {
     }
     reset(); exists = 1; fail_at = -1; write_pbp("ms0:/shots", NULL, "ms0:/plugin/prxshot.prx");
     ok &= exists && removed == 0 && !allocated[0];
+    reset(); fail_at = 2; remove_failure = 1;
+    ok &= write_pbp("ms0:/shots", NULL, "ms0:/plugin/prxshot.prx") == -2 && exists && removed == 1 && !allocated[0];
     reset(); fail_at = -1; nested_trigger = 1;
     ok &= write_pbp("ms0:/shots", NULL, "ms0:/plugin/prxshot.prx") == 0 && nested_seen && !allocated[0] && !allocated[1] && !alloc_error;
     reset(); fail_at = -1;
