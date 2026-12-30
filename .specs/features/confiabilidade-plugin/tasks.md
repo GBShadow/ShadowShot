@@ -129,6 +129,7 @@ T1 -> T2 -> T3 -> T4 -> T5 -> T6 -> T7 -> T8 -> T9 -> T10 -> T11 -> T12
 ### Phase 3: Integração e evidência
 
 ### T10: Integrar o resultado ao laço de captura
+**Status**: Concluída; seis cenários de tentativa, esgotamento, falha e retomada passaram; build PSP aprovado.
 **What**: Fazer o fluxo principal tratar sucesso, erro, colisão e esgotamento de nomes sem criar metadados para captura malsucedida.
 **Where**: `main.c`
 **Depends on**: T9

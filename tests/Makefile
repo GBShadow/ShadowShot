@@ -4,13 +4,14 @@ BUILD_DIR = tests/build
 EXE = $(BUILD_DIR)/test_bitmap
 
 .PHONY: test sanitize clean
-test: $(EXE) $(BUILD_DIR)/test_capture $(BUILD_DIR)/test_filename $(BUILD_DIR)/test_pbp_header $(BUILD_DIR)/test_sfo $(BUILD_DIR)/test_pbp_write
+test: $(EXE) $(BUILD_DIR)/test_capture $(BUILD_DIR)/test_filename $(BUILD_DIR)/test_pbp_header $(BUILD_DIR)/test_sfo $(BUILD_DIR)/test_pbp_write $(BUILD_DIR)/test_loop
 	$(EXE) $(TEST_ARGS)
 	$(BUILD_DIR)/test_capture
 	$(BUILD_DIR)/test_filename
 	$(BUILD_DIR)/test_pbp_header
 	$(BUILD_DIR)/test_sfo
 	$(BUILD_DIR)/test_pbp_write
+	$(BUILD_DIR)/test_loop
 
 $(EXE): tests/test_bitmap.c bitmap.c bitmap.h tests/include/pspkernel.h tests/include/pspdisplay.h
 	python -c "import os; os.makedirs('$(BUILD_DIR)', exist_ok=True)"
@@ -38,6 +39,11 @@ $(BUILD_DIR)/test_sfo: tests/test_sfo.c sfo.c sfo.h
 $(BUILD_DIR)/test_pbp_write: tests/test_pbp_write.c pbp.c
 	python -c "import os; os.makedirs('$(BUILD_DIR)', exist_ok=True)"
 	$(CC) $(CFLAGS) tests/test_pbp_write.c pbp.c -o $(BUILD_DIR)/test_pbp_write
+
+$(BUILD_DIR)/test_loop: tests/test_loop.c tests/extract_capture.py main.c
+	python -c "import os; os.makedirs('$(BUILD_DIR)', exist_ok=True)"
+	python tests/extract_capture.py
+	$(CC) $(CFLAGS) tests/test_loop.c -o $(BUILD_DIR)/test_loop
 
 sanitize:
 	python -c "import os; os.makedirs('$(BUILD_DIR)', exist_ok=True)"

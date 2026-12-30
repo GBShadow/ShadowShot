@@ -363,6 +363,33 @@ int isButtonPressed(int buttons, int mask) {
     return 0;
 }
 
+static int capture_once(SceSize args, void *argp, int *pbp_created) {
+    if (build_gamedir(screenshot_basedir, argp)) {
+        last_id = 0;
+        *pbp_created = 0;
+    }
+    if (refresh_directory(screenshot_basedir)) {
+        last_id = 0;
+        *pbp_created = 0;
+    }
+    if (update_filename(screenshot_basedir, screenshot_filename) < 0) return -1;
+    if (take_shot(screenshot_filename) != 0) {
+        kprintf("Screenshot fail\n");
+        return 0;
+    }
+    kprintf("Screenshot OK\n");
+    if (!*pbp_created) {
+        SceUID thid = sceKernelCreateThread("pbp_thread", pbp_thread_start, 0x20, 4096, 0, 0);
+        if (thid >= 0) {
+            if (sceKernelStartThread(thid, args, argp) >= 0) *pbp_created = 1;
+            else sceKernelDeleteThread(thid);
+        }
+    } else {
+        update_xmb_cache();
+    }
+    return 0;
+}
+
 int thread_start(SceSize args, void *argp) {
     // read config file
     kprintf("PRXshot main thread started\n");
@@ -416,40 +443,7 @@ int thread_start(SceSize args, void *argp) {
 		    // check if the button combination is correct
             //if((pad.Buttons & key_button) == key_button) {
 		    if(isButtonPressed(pad.Buttons, key_button)) {
-			    // attempt to create a screenshot directory
-			    if(build_gamedir(screenshot_basedir, argp)) {
-			        // if it was susseful then reset the image counter
-			        last_id = 0;
-			        kprintf("New screenshot dir created, new pbp needed\n");
-			        picture_id = update_filename(screenshot_basedir, screenshot_filename);
-			        pbp_created = 0;
-			    }
-				// recreate the XMB screenshot directory if is deleted
-			    if(refresh_directory(screenshot_basedir)) {
-			        last_id = 0;
-			        pbp_created = 0;
-			    }
-				kprintf("Taking shot: %s\n", screenshot_filename);
-				// take the screenshot
-				if(take_shot(screenshot_filename) == 0) {
-				    kprintf("Screenshot OK\n");
-				} else {
-				    kprintf("Screenshot fail\n");
-				}
-				//update the filename and wait for the next shot
-				picture_id = update_filename(screenshot_basedir, screenshot_filename);
-				//launch a thread after the first shot to create the PSCM.DAT
-				if(!pbp_created) {
-				    SceUID thid = sceKernelCreateThread("pbp_thread", pbp_thread_start, 0x20, 4096, 0, 0);
-				    if(thid >= 0) {
-				        sceKernelStartThread(thid, args, argp);
-				    } else {
-				        kprintf("Failed to start thread: %08X\n", thid);
-				    }
-				    pbp_created = 1;
-				} else {
-				    update_xmb_cache();
-				}
+				picture_id = capture_once(args, argp, &pbp_created);
 			}
 		}
 		sceKernelDelayThread(100000); //1.000.000 = 1 seg
