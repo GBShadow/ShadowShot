@@ -4,7 +4,7 @@ BUILD_DIR = tests/build
 EXE = $(BUILD_DIR)/test_bitmap
 
 .PHONY: test sanitize clean
-test: $(EXE) $(BUILD_DIR)/test_capture $(BUILD_DIR)/test_filename $(BUILD_DIR)/test_pbp_header $(BUILD_DIR)/test_sfo $(BUILD_DIR)/test_pbp_write $(BUILD_DIR)/test_loop
+test: $(EXE) $(BUILD_DIR)/test_capture $(BUILD_DIR)/test_filename $(BUILD_DIR)/test_pbp_header $(BUILD_DIR)/test_sfo $(BUILD_DIR)/test_pbp_write $(BUILD_DIR)/test_loop $(BUILD_DIR)/test_pbp_integration
 	$(EXE) $(TEST_ARGS)
 	$(BUILD_DIR)/test_capture
 	$(BUILD_DIR)/test_filename
@@ -12,6 +12,7 @@ test: $(EXE) $(BUILD_DIR)/test_capture $(BUILD_DIR)/test_filename $(BUILD_DIR)/t
 	$(BUILD_DIR)/test_sfo
 	$(BUILD_DIR)/test_pbp_write
 	$(BUILD_DIR)/test_loop
+	$(BUILD_DIR)/test_pbp_integration
 
 $(EXE): tests/test_bitmap.c bitmap.c bitmap.h tests/include/pspkernel.h tests/include/pspdisplay.h
 	python -c "import os; os.makedirs('$(BUILD_DIR)', exist_ok=True)"
@@ -44,6 +45,10 @@ $(BUILD_DIR)/test_loop: tests/test_loop.c tests/extract_capture.py main.c
 	python -c "import os; os.makedirs('$(BUILD_DIR)', exist_ok=True)"
 	python tests/extract_capture.py
 	$(CC) $(CFLAGS) tests/test_loop.c -o $(BUILD_DIR)/test_loop
+
+$(BUILD_DIR)/test_pbp_integration: tests/test_pbp_integration.c pbp.c sfo.c
+	python -c "import os; os.makedirs('$(BUILD_DIR)', exist_ok=True)"
+	$(CC) $(CFLAGS) tests/test_pbp_integration.c pbp.c sfo.c -o $(BUILD_DIR)/test_pbp_integration
 
 sanitize:
 	$(MAKE) -f tests/Makefile BUILD_DIR=tests/build-sanitize CFLAGS="$(CFLAGS) -fsanitize=address,undefined -fno-omit-frame-pointer" test
