@@ -98,7 +98,7 @@ int take_shot(const char *path) {
 		if(sceDisplayGetFrameBuf(&frame_addr, &frame_width, &pixel_format, PSP_DISPLAY_SETBUF_NEXTFRAME) >= 0 && frame_addr) {
 			ptr = (unsigned int)frame_addr;
 			ptr |= ptr & 0x80000000 ?  0xA0000000 : 0x40000000;
-			bitmapWrite((void *)ptr, mem, pixel_format, path);
+			bitmapWrite((void *)ptr, mem, pixel_format, frame_width, path);
 			block_id >= 0 ? kfree(block_id) : kfree_volatile();
 			return 0;
 		}

@@ -58,7 +58,7 @@ static int fixed_write(int fd, void *data, int len)
 	return writelen;
 }
 
-int write_8888_data(void *frame, void *pixel_data)
+int write_8888_data(void *frame, void *pixel_data, int stride)
 {
 	uint8_t *line;
 	uint8_t *p;
@@ -68,7 +68,7 @@ int write_8888_data(void *frame, void *pixel_data)
 	line = pixel_data;
 	for(h = 271; h >= 0; h--)
 	{
-		p = frame + (h*512*4);
+		p = frame + (h*stride*4);
 		for(i = 0; i < 480; i++)
 		{
 			line[(i*3) + 2] = p[i*4];
@@ -81,7 +81,7 @@ int write_8888_data(void *frame, void *pixel_data)
 	return 0;
 }
 
-int write_5551_data(void *frame, void *pixel_data)
+int write_5551_data(void *frame, void *pixel_data, int stride)
 {
 	uint8_t *line;
 	uint16_t *p;
@@ -92,7 +92,7 @@ int write_5551_data(void *frame, void *pixel_data)
 	for(h = 271; h >= 0; h--)
 	{
 		p = frame;
-		p += (h * 512);
+		p += (h * stride);
 		for(i = 0; i < 480; i++)
 		{
 			line[(i*3) + 2] = (p[i] & 0x1F) << 3;
@@ -105,7 +105,7 @@ int write_5551_data(void *frame, void *pixel_data)
 	return 0;
 }
 
-int write_565_data(void *frame, void *pixel_data)
+int write_565_data(void *frame, void *pixel_data, int stride)
 {
 	uint8_t *line;
 	uint16_t *p;
@@ -116,7 +116,7 @@ int write_565_data(void *frame, void *pixel_data)
 	for(h = 271; h >= 0; h--)
 	{
 		p = frame;
-		p += (h * 512);
+		p += (h * stride);
 		for(i = 0; i < 480; i++)
 		{
 			line[(i*3) + 2] = (p[i] & 0x1F) << 3;
@@ -129,7 +129,7 @@ int write_565_data(void *frame, void *pixel_data)
 	return 0;
 }
 
-int write_4444_data(void *frame, void *pixel_data)
+int write_4444_data(void *frame, void *pixel_data, int stride)
 {
 	uint8_t *line;
 	uint16_t *p;
@@ -140,7 +140,7 @@ int write_4444_data(void *frame, void *pixel_data)
 	for(h = 271; h >= 0; h--)
 	{
 		p = frame;
-		p += (h * 512);
+		p += (h * stride);
 		for(i = 0; i < 480; i++)
 		{
 			line[(i*3) + 2] = (p[i] & 0xF) << 4;
@@ -153,12 +153,13 @@ int write_4444_data(void *frame, void *pixel_data)
 	return 0;
 }
 
-int bitmapWrite(void *frame_addr, void *tmp_buf, int format, const char *file)
+int bitmapWrite(void *frame_addr, void *tmp_buf, int format, int stride, const char *file)
 {
 	struct BitmapHeader *bmp;
 	void *pixel_data = tmp_buf + sizeof(struct BitmapHeader);
 	int fd;
 
+	if (stride < 480) return -1;
 	bmp = (struct BitmapHeader *) tmp_buf;
 	memset(bmp, 0, sizeof(struct BitmapHeader));
 	memcpy(bmp->id, BMP_ID, sizeof(bmp->id));
@@ -175,13 +176,13 @@ int bitmapWrite(void *frame_addr, void *tmp_buf, int format, const char *file)
 
 	switch(format)
 	{
-		case PSP_DISPLAY_PIXEL_FORMAT_565: write_565_data(frame_addr, pixel_data);
+		case PSP_DISPLAY_PIXEL_FORMAT_565: write_565_data(frame_addr, pixel_data, stride);
 										   break;
-		case PSP_DISPLAY_PIXEL_FORMAT_5551: write_5551_data(frame_addr, pixel_data); 
+		case PSP_DISPLAY_PIXEL_FORMAT_5551: write_5551_data(frame_addr, pixel_data, stride); 
 										   break;
-		case PSP_DISPLAY_PIXEL_FORMAT_4444: write_4444_data(frame_addr, pixel_data);
+		case PSP_DISPLAY_PIXEL_FORMAT_4444: write_4444_data(frame_addr, pixel_data, stride);
 											break;
-		case PSP_DISPLAY_PIXEL_FORMAT_8888: write_8888_data(frame_addr, pixel_data);
+		case PSP_DISPLAY_PIXEL_FORMAT_8888: write_8888_data(frame_addr, pixel_data, stride);
 											break;
 		default: return -1;
 	};

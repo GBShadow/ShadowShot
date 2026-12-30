@@ -55,6 +55,7 @@ T1 -> T2 -> T3 -> T4 -> T5 -> T6 -> T7 -> T8 -> T9 -> T10 -> T11 -> T12
 **Gate**: Host e Sanitizer quando suportado.
 
 ### T3: Usar largura real do framebuffer
+**Status**: Concluída; testes host cobrem quatro formatos com stride 480 e 512 e limite inferior, e build PSP aprovado.
 **What**: Passar largura em pixels ao conversor e aplicá-la em cada formato suportado.
 **Where**: `bitmap.c`
 **Depends on**: T2

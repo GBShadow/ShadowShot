@@ -36,6 +36,25 @@ static void reset(void)
     file_exists = fail_open = fail_write = fail_close = fail_remove = short_write = removed = 0;
 }
 
+static int test_stride(int format, int stride)
+{
+    unsigned char *frame = calloc((size_t)stride * 272, format == 3 ? 4 : 2);
+    unsigned char *scratch = malloc(BMP_SIZE);
+    unsigned int value = format == 0 ? 0xf81f : format == 1 ? 0x7c1f : format == 2 ? 0x0f0f : 0x00ff00ff;
+    int bytes = format == 3 ? 4 : 2;
+    int expected = format == 2 ? 240 : format == 3 ? 255 : 248;
+    int ok;
+    if (!frame || !scratch) exit(2);
+    memcpy(frame + ((size_t)271 * stride + 479) * bytes, &value, bytes);
+    reset();
+    ok = bitmapWrite(frame, scratch, format, stride, "test.bmp") == 0 && output_size == BMP_SIZE &&
+         output[54 + 479 * 3] == expected && output[55 + 479 * 3] == 0 &&
+         output[56 + 479 * 3] == expected && output[54 + 480 * 3] == 0 &&
+         output[18] == 0xe0 && output[19] == 0x01 && output[22] == 0x10 && output[23] == 0x01;
+    free(frame); free(scratch);
+    return ok;
+}
+
 int main(int argc, char **argv)
 {
     unsigned char *frame = calloc(512 * 272, 4);
@@ -46,29 +65,35 @@ int main(int argc, char **argv)
     frame[(271 * 512) * 4] = 0x12;
     frame[(271 * 512) * 4 + 1] = 0x34;
     frame[(271 * 512) * 4 + 2] = 0x56;
-    ok = bitmapWrite(frame, scratch, PSP_DISPLAY_PIXEL_FORMAT_8888, "test.bmp") == 0 &&
+    ok = bitmapWrite(frame, scratch, PSP_DISPLAY_PIXEL_FORMAT_8888, 512, "test.bmp") == 0 &&
          output_size == BMP_SIZE && output[0] == 'B' && output[1] == 'M' &&
          output[54] == 0x56 && output[55] == 0x34 && output[56] == 0x12;
     reset();
-    ok &= bitmapWrite(frame, scratch, 99, "test.bmp") < 0 && !file_exists;
+    ok &= bitmapWrite(frame, scratch, 99, 512, "test.bmp") < 0 && !file_exists;
     reset(); short_write = 1;
-    ok &= bitmapWrite(frame, scratch, PSP_DISPLAY_PIXEL_FORMAT_8888, "test.bmp") == 0 && output_size == BMP_SIZE;
+    ok &= bitmapWrite(frame, scratch, PSP_DISPLAY_PIXEL_FORMAT_8888, 512, "test.bmp") == 0 && output_size == BMP_SIZE;
     reset(); fail_write = 1;
-    ok &= bitmapWrite(frame, scratch, PSP_DISPLAY_PIXEL_FORMAT_8888, "test.bmp") < 0 && !file_exists && removed == 1;
+    ok &= bitmapWrite(frame, scratch, PSP_DISPLAY_PIXEL_FORMAT_8888, 512, "test.bmp") < 0 && !file_exists && removed == 1;
     reset(); fail_write = 2;
-    ok &= bitmapWrite(frame, scratch, PSP_DISPLAY_PIXEL_FORMAT_8888, "test.bmp") < 0 && !file_exists && removed == 1;
+    ok &= bitmapWrite(frame, scratch, PSP_DISPLAY_PIXEL_FORMAT_8888, 512, "test.bmp") < 0 && !file_exists && removed == 1;
     reset(); fail_close = 1;
-    ok &= bitmapWrite(frame, scratch, PSP_DISPLAY_PIXEL_FORMAT_8888, "test.bmp") < 0 && !file_exists && removed == 1;
+    ok &= bitmapWrite(frame, scratch, PSP_DISPLAY_PIXEL_FORMAT_8888, 512, "test.bmp") < 0 && !file_exists && removed == 1;
     reset(); file_exists = 1;
-    ok &= bitmapWrite(frame, scratch, PSP_DISPLAY_PIXEL_FORMAT_8888, "test.bmp") < 0 && file_exists && removed == 0;
+    ok &= bitmapWrite(frame, scratch, PSP_DISPLAY_PIXEL_FORMAT_8888, 512, "test.bmp") < 0 && file_exists && removed == 0;
     reset(); fail_open = 1;
-    ok &= bitmapWrite(frame, scratch, PSP_DISPLAY_PIXEL_FORMAT_8888, "test.bmp") < 0 && removed == 0;
+    ok &= bitmapWrite(frame, scratch, PSP_DISPLAY_PIXEL_FORMAT_8888, 512, "test.bmp") < 0 && removed == 0;
     reset(); fail_write = 1; fail_remove = 1;
-    ok &= bitmapWrite(frame, scratch, PSP_DISPLAY_PIXEL_FORMAT_8888, "test.bmp") == -2 && file_exists && removed == 1;
+    ok &= bitmapWrite(frame, scratch, PSP_DISPLAY_PIXEL_FORMAT_8888, 512, "test.bmp") == -2 && file_exists && removed == 1;
+    for (int format = 0; format < 4; format++) {
+        ok &= test_stride(format, 480);
+        ok &= test_stride(format, 512);
+    }
+    reset();
+    ok &= bitmapWrite(frame, scratch, PSP_DISPLAY_PIXEL_FORMAT_8888, 479, "test.bmp") < 0 && !file_exists;
     free(frame);
     free(scratch);
     if (argc > 1) ok = 0;
     if (!ok) { fprintf(stderr, "bitmap test failed\n"); return 1; }
-    puts("bitmap: 9 scenarios passed");
+    puts("bitmap: 18 scenarios passed");
     return 0;
 }
