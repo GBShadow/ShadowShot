@@ -48,6 +48,7 @@ Qualquer desenvolvedor ou agente de IA que trabalhar neste projeto deve consulta
 | ID | Título / Padrão | Transferível | Arquivo |
 | :--- | :--- | :--- | :--- |
 | `APR-001` | [Inspecionar a propagação de falhas e a liberação de recursos na captura](./aprendizados/APR-001-validacao-caminhos-falha.md) | universal | `APR-001-validacao-caminhos-falha.md` |
+| `APR-002` | [Comparar bytes históricos ao preservar identificadores](./aprendizados/APR-002-identificadores-e-leitura-limitada.md) | universal | `APR-002-identificadores-e-leitura-limitada.md` |
 
 ---
 

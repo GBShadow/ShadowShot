@@ -1,0 +1,63 @@
+{
+  "schema": 1,
+  "promote_threshold": 2,
+  "window_days": 45,
+  "quarantine_threshold": 2,
+  "next_id": 4,
+  "lessons": [
+    {
+      "id": "L-001",
+      "key": "surviving_mutant::teste diretamente a propagacao de falhas nas funcoes que executam trabalho assincrono",
+      "text": "Teste diretamente a propagação de falhas nas funções que executam trabalho assíncrono.",
+      "signal": "surviving_mutant",
+      "scope": "main.c",
+      "status": "candidate",
+      "features": [
+        "confiabilidade-plugin"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "main.c:222 (main.c)"
+      ],
+      "created": "2026-12-30T23:05:50Z",
+      "last_seen": "2026-12-30T23:05:50Z"
+    },
+    {
+      "id": "L-002",
+      "key": "ac_gap::verifique o registro de falhas de remocao alem do codigo de retorno de limpeza",
+      "text": "Verifique o registro de falhas de remoção além do código de retorno de limpeza.",
+      "signal": "ac_gap",
+      "scope": "pbp.c",
+      "status": "candidate",
+      "features": [
+        "confiabilidade-plugin"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "SHOT-07 (pbp.c)"
+      ],
+      "created": "2026-12-30T23:05:50Z",
+      "last_seen": "2026-12-30T23:05:50Z"
+    },
+    {
+      "id": "L-003",
+      "key": "surviving_mutant::injete falha de remocao no produtor real e verifique o codigo propagado ao registrador",
+      "text": "Injete falha de remoção no produtor real e verifique o código propagado ao registrador.",
+      "signal": "surviving_mutant",
+      "scope": "pbp.c",
+      "status": "candidate",
+      "features": [
+        "confiabilidade-plugin"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "pbp.c:269 (pbp.c)"
+      ],
+      "created": "2026-12-30T23:11:46Z",
+      "last_seen": "2026-12-30T23:11:46Z"
+    }
+  ]
+}

@@ -1,9 +1,9 @@
 # Evidências de execução
 
-- Testes locais: `mingw32-make -f tests/Makefile test`, aprovados em 2026-12-30. Exercitam BMP, captura, nome, cabeçalho PBP, SFO, criação de PSCM e fluxo de captura. O SFO incluído no repositório foi lido além das fixtures sintéticas.
-- Build PSP: `docker run --rm --mount "type=bind,source=<raiz>,target=/work" -w /work pspdev/pspdev:latest make`, aprovado; `prxshot.prx` gerado.
-- Sanitizers: os nove executáveis passaram com AddressSanitizer e UndefinedBehaviorSanitizer em contêiner Linux `pspdev/pspdev:latest`, após instalar `gcc`, `musl-dev` e `python3` no contêiner temporário. O GCC MinGW instalado não possui as bibliotecas necessárias.
+- Testes locais: `mingw32-make -f tests/Makefile test`, aprovados em 2026-12-30 (9/9 executáveis: `bitmap` 18, `capture` 10, `filename` 7, `pbp_header` 11, `sfo` 16, `pbp_write` sucesso + colisão + 17 falhas injetadas + `-2`/`-3` ponta a ponta, `capture loop` 19, `pbp_integration` VSH/UMD/homebrew/PIC1/falhas/`read_gameid`/ID, `logger` append/escrita curta/fallback/guardas/falhas).
+- Build PSP: `docker run --rm --mount "type=bind,source=<raiz>,target=/work" -w /work pspdev/pspdev:latest sh -c 'make clean && make && ls -l prxshot.prx'`, aprovado com zero warnings; `prxshot.prx` gerado (19906 bytes).
+- Sanitizers: os 9 executáveis passaram com AddressSanitizer e UndefinedBehaviorSanitizer em contêiner Linux `pspdev/pspdev:latest` (após `apk add --no-cache gcc musl-dev python3`), via `make -f tests/Makefile sanitize`. O GCC MinGW instalado não possui as bibliotecas necessárias.
+- Verificação independente: relatório em `.specs/features/confiabilidade-plugin/validation.md`, com sensor de mutação em cópia isolada **9/9 detectadas** (0 sobreviventes).
 - PSP físico: bloqueado por ausência de dispositivo conectado nesta sessão. O roteiro está em `docs/roteiro-validacao-psp.md`.
-- Identificação de homebrew: comparação de diretório histórico pendente de fixture representativa ou dispositivo físico.
-
-Esta evidência não substitui o relatório de verificação independente por requisito.
+- Identificação de homebrew: `sfo.c` preserva até `sizeof(struct sfo)` (20) bytes após o SFO quando presentes no arquivo e zera o restante; fixtures sintéticas validam 18 bytes pós-SFO inclusive em leitura fragmentada e na entrada do digest simulado. Comparação com SHA-1 real, diretórios históricos e PSP físico continua pendente; bytes historicamente não inicializados não são recuperáveis.
+- Registro de falhas: `klog_error` valida ponteiros/tamanho, faz fallback entre `ms0:` e `ef0:`, trata escrita curta e falha de `sceIoClose`, e `main.c` agenda retentativas (`PENDING_BMP_LOG` / `PENDING_PBP_LOG`) a cada 50 ticks. Se ambos os destinos permanecerem indisponíveis, não há registro persistente nem sinalização visível ao usuário.
