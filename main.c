@@ -364,6 +364,7 @@ int isButtonPressed(int buttons, int mask) {
 }
 
 static int capture_once(SceSize args, void *argp, int *pbp_created) {
+    static SceUID pbp_thread_id = -1;
     if (build_gamedir(screenshot_basedir, argp)) {
         last_id = 0;
         *pbp_created = 0;
@@ -378,10 +379,20 @@ static int capture_once(SceSize args, void *argp, int *pbp_created) {
         return 0;
     }
     kprintf("Screenshot OK\n");
+    if (pbp_thread_id >= 0) {
+        SceKernelThreadInfo info;
+        memset(&info, 0, sizeof(info));
+        info.size = sizeof(info);
+        if (sceKernelReferThreadStatus(pbp_thread_id, &info) < 0 || info.status != PSP_THREAD_STOPPED)
+            return 0;
+        sceKernelDeleteThread(pbp_thread_id);
+        pbp_thread_id = -1;
+        if (info.exitStatus < 0) *pbp_created = 0;
+    }
     if (!*pbp_created) {
         SceUID thid = sceKernelCreateThread("pbp_thread", pbp_thread_start, 0x20, 4096, 0, 0);
         if (thid >= 0) {
-            if (sceKernelStartThread(thid, args, argp) >= 0) *pbp_created = 1;
+            if (sceKernelStartThread(thid, args, argp) >= 0) { pbp_thread_id = thid; *pbp_created = 1; }
             else sceKernelDeleteThread(thid);
         }
     } else {
