@@ -21,10 +21,10 @@
 #include "logger.h"
 
 #ifdef KPRINTF_ENABLED
-
 char buffer_log[256];
+#endif
 
-int kwrite(const char *path, void *buffer, int buflen) {
+int kwrite(const char *path, const void *buffer, int buflen) {
     int written = 0;
     SceUID file;
     file = sceIoOpen(path, PSP_O_APPEND | PSP_O_CREAT | PSP_O_WRONLY, 0777);
@@ -35,4 +35,3 @@ int kwrite(const char *path, void *buffer, int buflen) {
     return written;
 }
 
-#endif

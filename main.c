@@ -219,6 +219,10 @@ void update_xmb_cache() {
 int pbp_thread_start(SceSize args, void *argp) {
     kprintf("pbp_thread_start called\n");
     int result = write_pbp(screenshot_basedir, *eboot_path ? eboot_path : NULL, argp);
+    if (result == -2) {
+        const char message[] = "Failed to remove incomplete PSCM.DAT\n";
+        kwrite(LOGFILE, message, sizeof(message) - 1);
+    }
     if (result < 0) return result;
     // refresh the cache after creating the PSCM.DAT
     update_xmb_cache();
@@ -374,7 +378,12 @@ static int capture_once(SceSize args, void *argp, int *pbp_created) {
         *pbp_created = 0;
     }
     if (update_filename(screenshot_basedir, screenshot_filename) < 0) return -1;
-    if (take_shot(screenshot_filename) != 0) {
+    int shot_result = take_shot(screenshot_filename);
+    if (shot_result != 0) {
+        if (shot_result == -2) {
+            const char message[] = "Failed to remove incomplete BMP\n";
+            kwrite(LOGFILE, message, sizeof(message) - 1);
+        }
         kprintf("Screenshot fail\n");
         return 0;
     }

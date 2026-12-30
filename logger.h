@@ -24,6 +24,7 @@
 #include <stdio.h>
 
 #define LOGFILE "ms0:/prxshot.log"
+int kwrite(const char *path, const void *buffer, int buflen);
 
 #ifndef KPRINTF_ENABLED
 
@@ -38,8 +39,6 @@ extern char buffer_log[256];
     sprintf(buffer_log, format, ## __VA_ARGS__); \
     kwrite(LOGFILE, buffer_log, strlen(buffer_log)); \
 }
-
-int kwrite(const char *path, void *buffer, int buflen);
 
 #endif
 
