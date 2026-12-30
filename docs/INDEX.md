@@ -1,4 +1,4 @@
-# 🧭 Índice de Conhecimento e Governança — prxshot
+# 🧭 Índice de Conhecimento e Governança — ShadowShot
 
 Este documento é o catálogo central de governança, arquitetura e histórico deste repositório.
 Qualquer desenvolvedor ou agente de IA que trabalhar neste projeto deve consultar e alimentar as tabelas abaixo.
@@ -47,6 +47,7 @@ Qualquer desenvolvedor ou agente de IA que trabalhar neste projeto deve consulta
 
 | ID | Título / Padrão | Transferível | Arquivo |
 | :--- | :--- | :--- | :--- |
+| `APR-001` | [Inspecionar a propagação de falhas e a liberação de recursos na captura](./aprendizados/APR-001-validacao-caminhos-falha.md) | universal | `APR-001-validacao-caminhos-falha.md` |
 
 ---
 

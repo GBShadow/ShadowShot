@@ -139,6 +139,7 @@ T1 -> T2 -> T3 -> T4 -> T5 -> T6 -> T7 -> T8 -> T9 -> T10 -> T11 -> T12
 **Gate**: Host e Sanitizer quando suportado.
 
 ### T11: Documentar verificação em PSP
+**Status**: Concluída; roteiro inspecionado e índice de documentação verificado. Execução no PSP depende de dispositivo.
 **What**: Criar roteiro reproduzível para VSH, jogo e homebrew e registro de evidências.
 **Where**: `docs/roteiro-validacao-psp.md`
 **Depends on**: T10
