@@ -37,6 +37,8 @@ int main(void) {
     fixture(); input[77] = 'X'; ok &= read_sfo_id(1, buffer, length, result, sizeof(result)) == 0;
     fixture(); input[1] = 'X'; ok &= read_sfo(1, buffer, length) == 0;
     fixture(); length = 3000; ok &= read_sfo_id(1, buffer, length, result, sizeof(result)) == 1 && strcmp(result, "ULUS12345") == 0;
+    fixture(); length = 208; idx[1].value_size_with_padding = 128; input[90] = 0x5a;
+    memset(result, 0, sizeof(result)); ok &= read_sfo_title(1, buffer, length, result, sizeof(result)) == sizeof(result) && result[10] == 0x5a;
     {
         FILE *file = fopen("xmb.sfo", "rb");
         int bytes = file ? (int)fread(input, 1, sizeof(input), file) : -1;
@@ -45,5 +47,5 @@ int main(void) {
         ok &= bytes == 236 && read_sfo_title(1, buffer, length, result, sizeof(result)) == sizeof(result) && strcmp(result, "XMB") == 0;
     }
     if (!ok) { fputs("SFO test failed\n", stderr); return 1; }
-    puts("SFO: 13 scenarios passed"); return 0;
+    puts("SFO: 14 scenarios passed"); return 0;
 }

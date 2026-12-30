@@ -58,7 +58,13 @@ static int copy_string(SceUID fd, char *buffer, int size, char *out, int capacit
     entry = find_entry(&view, key);
     if (!entry || entry->data_type != 2 || entry->value_size > (unsigned int)capacity) return 0;
     memset(out, 0, capacity);
-    memcpy(out, view.data + view.header->value_offset + entry->data_offset, entry->value_size);
+    if (title) {
+        unsigned int available = view.size - view.header->value_offset - entry->data_offset;
+        unsigned int copy_size = available < (unsigned int)capacity ? available : (unsigned int)capacity;
+        memcpy(out, view.data + view.header->value_offset + entry->data_offset, copy_size);
+    } else {
+        memcpy(out, view.data + view.header->value_offset + entry->data_offset, entry->value_size);
+    }
     return title ? capacity : 1;
 }
 
