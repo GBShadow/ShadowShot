@@ -153,6 +153,10 @@ int write_pbp(const char *path, const char *eboot, void *argp) {
     char pbpname[48];
     SceUID sfo_fd = -1;
     int success = 0;
+    if (!path || strlen(path) + sizeof("/PSCM.DAT") > sizeof(pbpname)) {
+        kfree(buffer_id);
+        return -1;
+    }
     strcpy(pbpname, path);
     strcat(pbpname,"/PSCM.DAT");
     kprintf("Trying to open %s\n", pbpname);

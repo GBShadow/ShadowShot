@@ -62,6 +62,17 @@ static int copy_string(SceUID fd, char *buffer, int size, char *out, int capacit
         unsigned int available = view.size - view.header->value_offset - entry->data_offset;
         unsigned int copy_size = available < (unsigned int)capacity ? available : (unsigned int)capacity;
         memcpy(out, view.data + view.header->value_offset + entry->data_offset, copy_size);
+        if (copy_size < (unsigned int)capacity) {
+            unsigned int remaining = (unsigned int)capacity - copy_size;
+            int extra = remaining < sizeof(struct sfo) ? (int)remaining : (int)sizeof(struct sfo);
+            int total = 0;
+            while (total < extra) {
+                int read = sceIoRead(fd, out + copy_size + total, extra - total);
+                if (read < 0) return 0;
+                if (read == 0) break;
+                total += read;
+            }
+        }
     } else {
         memcpy(out, view.data + view.header->value_offset + entry->data_offset, entry->value_size);
     }

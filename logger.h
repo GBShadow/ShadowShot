@@ -25,6 +25,7 @@
 
 #define LOGFILE "ms0:/prxshot.log"
 int kwrite(const char *path, const void *buffer, int buflen);
+int klog_error(const char *basedir, const void *buffer, int buflen);
 
 #ifndef KPRINTF_ENABLED
 

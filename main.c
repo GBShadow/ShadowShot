@@ -221,7 +221,8 @@ int pbp_thread_start(SceSize args, void *argp) {
     int result = write_pbp(screenshot_basedir, *eboot_path ? eboot_path : NULL, argp);
     if (result == -2) {
         const char message[] = "Failed to remove incomplete PSCM.DAT\n";
-        kwrite(LOGFILE, message, sizeof(message) - 1);
+        if (klog_error(screenshot_basedir, message, sizeof(message) - 1) < 0)
+            return -3;
     }
     if (result < 0) return result;
     // refresh the cache after creating the PSCM.DAT
@@ -367,8 +368,39 @@ int isButtonPressed(int buttons, int mask) {
     return 0;
 }
 
+static SceUID pbp_thread_id = -1;
+static unsigned int pending_log_errors;
+#define PENDING_BMP_LOG 1
+#define PENDING_PBP_LOG 2
+
+static void retry_failed_logs(void) {
+    if (pending_log_errors & PENDING_BMP_LOG) {
+        const char message[] = "Failed to remove incomplete BMP\n";
+        if (klog_error(screenshot_basedir, message, sizeof(message) - 1) == 0)
+            pending_log_errors &= ~PENDING_BMP_LOG;
+    }
+    if (pending_log_errors & PENDING_PBP_LOG) {
+        const char message[] = "Failed to remove incomplete PSCM.DAT\n";
+        if (klog_error(screenshot_basedir, message, sizeof(message) - 1) == 0)
+            pending_log_errors &= ~PENDING_PBP_LOG;
+    }
+}
+
+static int check_pbp_thread(int *pbp_created) {
+    SceKernelThreadInfo info;
+    if (pbp_thread_id < 0) return 0;
+    memset(&info, 0, sizeof(info));
+    info.size = sizeof(info);
+    if (sceKernelReferThreadStatus(pbp_thread_id, &info) < 0 || info.status != PSP_THREAD_STOPPED)
+        return 1;
+    sceKernelDeleteThread(pbp_thread_id);
+    pbp_thread_id = -1;
+    if (info.exitStatus == -3) pending_log_errors |= PENDING_PBP_LOG;
+    if (info.exitStatus < 0) *pbp_created = 0;
+    return 0;
+}
+
 static int capture_once(SceSize args, void *argp, int *pbp_created) {
-    static SceUID pbp_thread_id = -1;
     if (build_gamedir(screenshot_basedir, argp)) {
         last_id = 0;
         *pbp_created = 0;
@@ -382,22 +414,16 @@ static int capture_once(SceSize args, void *argp, int *pbp_created) {
     if (shot_result != 0) {
         if (shot_result == -2) {
             const char message[] = "Failed to remove incomplete BMP\n";
-            kwrite(LOGFILE, message, sizeof(message) - 1);
+            if (klog_error(screenshot_basedir, message, sizeof(message) - 1) < 0) {
+                pending_log_errors |= PENDING_BMP_LOG;
+                return -2;
+            }
         }
         kprintf("Screenshot fail\n");
         return 0;
     }
     kprintf("Screenshot OK\n");
-    if (pbp_thread_id >= 0) {
-        SceKernelThreadInfo info;
-        memset(&info, 0, sizeof(info));
-        info.size = sizeof(info);
-        if (sceKernelReferThreadStatus(pbp_thread_id, &info) < 0 || info.status != PSP_THREAD_STOPPED)
-            return 0;
-        sceKernelDeleteThread(pbp_thread_id);
-        pbp_thread_id = -1;
-        if (info.exitStatus < 0) *pbp_created = 0;
-    }
+    if (check_pbp_thread(pbp_created)) return 0;
     if (!*pbp_created) {
         SceUID thid = sceKernelCreateThread("pbp_thread", pbp_thread_start, 0x20, 4096, 0, 0);
         if (thid >= 0) {
@@ -432,8 +458,14 @@ int thread_start(SceSize args, void *argp) {
 	int picture_id = 0;
 	// flag for checking if the pbp needs to be created
 	int pbp_created = 0;
+    unsigned int log_retry_ticks = 0;
 	kprintf("Entering screenshot loop\n");
 	while(picture_id >= 0) {
+        check_pbp_thread(&pbp_created);
+        if (pending_log_errors && ++log_retry_ticks >= 50) {
+            retry_failed_logs();
+            log_retry_ticks = 0;
+        }
 		SceCtrlData pad;
 		sceCtrlPeekBufferPositive(&pad, 1);
 		if(pad.Buttons) {
@@ -464,6 +496,7 @@ int thread_start(SceSize args, void *argp) {
             //if((pad.Buttons & key_button) == key_button) {
 		    if(isButtonPressed(pad.Buttons, key_button)) {
 				picture_id = capture_once(args, argp, &pbp_created);
+                if (picture_id == -2) picture_id = 0;
 			}
 		}
 		sceKernelDelayThread(100000); //1.000.000 = 1 seg

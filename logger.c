@@ -29,9 +29,21 @@ int kwrite(const char *path, const void *buffer, int buflen) {
     SceUID file;
     file = sceIoOpen(path, PSP_O_APPEND | PSP_O_CREAT | PSP_O_WRONLY, 0777);
     if(file >= 0) {
-        written = sceIoWrite(file, buffer, buflen);
-        sceIoClose(file);
+        while (written < buflen) {
+            int result = sceIoWrite(file, (const char *)buffer + written, buflen - written);
+            if (result <= 0 || result > buflen - written) break;
+            written += result;
+        }
+        if (sceIoClose(file) < 0) return 0;
     }
     return written;
+}
+
+int klog_error(const char *basedir, const void *buffer, int buflen) {
+    if (!basedir || !buffer || buflen <= 0) return -1;
+    const char *first = strncmp(basedir, "ef0:", 4) == 0 ? "ef0:/prxshot.log" : LOGFILE;
+    const char *second = first[0] == 'e' ? LOGFILE : "ef0:/prxshot.log";
+    if (kwrite(first, buffer, buflen) == buflen) return 0;
+    return kwrite(second, buffer, buflen) == buflen ? 0 : -1;
 }
 
