@@ -183,12 +183,16 @@ int bitmapWrite(void *frame_addr, void *tmp_buf, int format, const char *file)
 											break;
 		case PSP_DISPLAY_PIXEL_FORMAT_8888: write_8888_data(frame_addr, pixel_data);
 											break;
+		default: return -1;
 	};
 
-	if((fd = sceIoOpen(file, PSP_O_WRONLY | PSP_O_CREAT | PSP_O_TRUNC, 0777)) >= 0) {
-		fixed_write(fd, tmp_buf, bmp->filesize);
-		sceIoClose(fd);
-		return 0;
+	if((fd = sceIoOpen(file, PSP_O_WRONLY | PSP_O_CREAT | PSP_O_EXCL, 0777)) >= 0) {
+		int result = fixed_write(fd, tmp_buf, bmp->filesize);
+		int close_result = sceIoClose(fd);
+		if(result == (int)bmp->filesize && close_result >= 0)
+			return 0;
+		if(sceIoRemove(file) < 0)
+			return -2;
 	}
 	return -1;
 }

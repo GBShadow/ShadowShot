@@ -45,6 +45,7 @@ T1 -> T2 -> T3 -> T4 -> T5 -> T6 -> T7 -> T8 -> T9 -> T10 -> T11 -> T12
 **Gate**: Host; Sanitizer quando suportado.
 
 ### T2: Validar formatos e escrita BMP
+**Status**: Concluída; nove cenários host e compilação PSPSDK aprovados. Retorno -2 distingue falha ao remover arquivo parcial.
 **What**: Recusar formato desconhecido antes de criar arquivo e propagar falhas de escrita, fechamento e abertura; remover somente o arquivo criado pela tentativa.
 **Where**: `bitmap.c`
 **Depends on**: T1
