@@ -36,6 +36,13 @@ int main(void) {
     fixture(); memset(input + h->key_offset, 'x', h->value_offset - h->key_offset); ok &= read_sfo_id(1, buffer, length, result, sizeof(result)) == 0;
     fixture(); input[77] = 'X'; ok &= read_sfo_id(1, buffer, length, result, sizeof(result)) == 0;
     fixture(); input[1] = 'X'; ok &= read_sfo(1, buffer, length) == 0;
+    {
+        FILE *file = fopen("xmb.sfo", "rb");
+        int bytes = file ? (int)fread(input, 1, sizeof(input), file) : -1;
+        if (file) fclose(file);
+        length = bytes; position = short_read = 0;
+        ok &= bytes == 236 && read_sfo_title(1, buffer, length, result, sizeof(result)) == sizeof(result) && strcmp(result, "XMB") == 0;
+    }
     if (!ok) { fputs("SFO test failed\n", stderr); return 1; }
-    puts("SFO: 11 scenarios passed"); return 0;
+    puts("SFO: 12 scenarios passed"); return 0;
 }

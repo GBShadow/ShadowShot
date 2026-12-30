@@ -149,6 +149,7 @@ T1 -> T2 -> T3 -> T4 -> T5 -> T6 -> T7 -> T8 -> T9 -> T10 -> T11 -> T12
 **Gate**: `python scripts/sync_docs.py --check` e inspeção.
 
 ### T12: Executar validação final de build e testes
+**Status**: Executada parcialmente; suíte host e build PSP passaram, roteiro físico bloqueado e sanitizers indisponíveis. A verificação independente e a cobertura completa dos critérios permanecem pendentes.
 **What**: Executar os gates e registrar resultados concretos, incluindo resultado ou bloqueio do roteiro PSP.
 **Where**: `.specs/features/confiabilidade-plugin/validation-evidence.md`
 **Depends on**: T11
