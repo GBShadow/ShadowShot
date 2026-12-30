@@ -104,35 +104,35 @@ int generate_gameid(const char *path, char *id_buf, int id_size) {
     return res;
 }
 
-SceSize append_file(const char *path, SceUID fd, SceUID fdin, int imagesize) {
-    int read = BUFFER_SIZE;
-    SceSize size = 0;
-    SceUID ifd = fdin >= 0 && imagesize > 0 ? fdin : sceIoOpen(path, PSP_O_RDONLY, 0777);
-    if(fd >= 0) {
-        if(fdin < 0 || fdin != ifd) {
-            size = sceIoLseek32(ifd, 0, PSP_SEEK_END);
-            sceIoLseek32(ifd, 0, PSP_SEEK_SET);
-            imagesize = size;
-        } else {
-            size = imagesize;
-        }
-        while(imagesize) {
-            read = sceIoRead(ifd, buffer, read);
-            if(read <= 0)
-                break;
-            sceIoWrite(fd, buffer, read);
-            imagesize -= read;
-            if(imagesize < BUFFER_SIZE) {
-                read = imagesize;
-            } else {
-                read = BUFFER_SIZE;
-            }
-        }
-        if(fdin < 0) {
-            sceIoClose(ifd);
-        }
+static int write_all(SceUID fd, const void *data, int size) {
+    const char *p = data;
+    while (size > 0) {
+        int written = sceIoWrite(fd, p, size);
+        if (written <= 0 || written > size) return -1;
+        p += written; size -= written;
     }
-    return size;
+    return 0;
+}
+
+static int append_file(const char *path, SceUID fd, SceUID fdin, int imagesize) {
+    int size, remaining, result = -1, owns = !(fdin >= 0 && imagesize > 0);
+    SceUID ifd = owns ? sceIoOpen(path, PSP_O_RDONLY, 0777) : fdin;
+    if (ifd < 0) return -1;
+    if (owns) {
+        size = sceIoLseek32(ifd, 0, PSP_SEEK_END);
+        if (size < 0 || sceIoLseek32(ifd, 0, PSP_SEEK_SET) < 0) goto done;
+    } else size = imagesize;
+    remaining = size;
+    while (remaining > 0) {
+        int chunk = remaining < BUFFER_SIZE ? remaining : BUFFER_SIZE;
+        int read = sceIoRead(ifd, buffer, chunk);
+        if (read <= 0 || read > chunk || write_all(fd, buffer, read) < 0) goto done;
+        remaining -= read;
+    }
+    result = size;
+done:
+    if (owns && sceIoClose(ifd) < 0) result = -1;
+    return result;
 }
 
 void *create_path(void *buffer, const char *argp, const char *file) {
@@ -142,24 +142,25 @@ void *create_path(void *buffer, const char *argp, const char *file) {
     return buffer;
 }
 
-void write_pbp(const char *path, const char *eboot, void *argp) {
+int write_pbp(const char *path, const char *eboot, void *argp) {
     if(!buffer)
         buffer = kalloc(BUFFER_SIZE, "pbp_blk", &buffer_id, PSP_MEMORY_PARTITION_KERNEL, PSP_SMEM_Low);
     if(!buffer) {
         kprintf("Cannot allocate memory\n");
-        return;
+        return -1;
     }
     struct pbp pbp_data;
     memset(&pbp_data, 0, sizeof(struct pbp));
     char pbpname[48];
-    SceUID sfo_fd;
+    SceUID sfo_fd = -1;
+    int success = 0;
     strcpy(pbpname, path);
     strcat(pbpname,"/PSCM.DAT");
     kprintf("Trying to open %s\n", pbpname);
     SceUID pbp_fd = sceIoOpen(pbpname, PSP_O_RDWR | PSP_O_CREAT | PSP_O_EXCL, 0777);
     if(pbp_fd < 0) {
         kprintf("Failed to create %s: %08X\n", pbpname, pbp_fd);
-        return;
+        return -1;
     }
     int api = sceKernelInitKeyConfig();
     if(eboot) {
@@ -177,44 +178,44 @@ void write_pbp(const char *path, const char *eboot, void *argp) {
     }
     if(sfo_fd < 0) {
         kprintf("failed to open the file\n");
-        return;
+        goto cleanup;
     }
     SceSize size;
     kprintf("Starting PSCM.DAT creation\n");
     if(eboot) {
         int sfo_size = read_pbp_header(sfo_fd, &pbp_data);
         if (sfo_size < 0) {
-            sceIoClose(sfo_fd);
-            sceIoClose(pbp_fd);
-            sceIoRemove(pbpname);
-            return;
+            goto cleanup;
         }
         size = sfo_size;
     } else {
-        size = sceIoLseek32(sfo_fd, 0, PSP_SEEK_END);
-        sceIoLseek32(sfo_fd, 0, PSP_SEEK_SET);
+        int source_size = sceIoLseek32(sfo_fd, 0, PSP_SEEK_END);
+        if (source_size < 0 || sceIoLseek32(sfo_fd, 0, PSP_SEEK_SET) < 0) goto cleanup;
+        size = source_size;
     }
     kprintf("Got SFO size: %i bytes\n", size);
     // create SFO data
     if(size > (BUFFER_SIZE - SFO_SIZE)) {
         kprintf("SFO size is too big: %i bytes\n", size);
-        return;
+        goto cleanup;
     }
     memcpy(pbp_data.id, "\0PBP", 4);
     pbp_data.sfo_offset = sizeof(struct pbp);
     kprintf("Reading SFO\n");
     size = read_sfo(sfo_fd, buffer, size);
+    if (size != SFO_SIZE) goto cleanup;
     if(!eboot) {
-        sceIoClose(sfo_fd);
+        int close_result = sceIoClose(sfo_fd);
         sfo_fd = -1;
+        if (close_result < 0) goto cleanup;
     }
     pbp_data.version = 0x10000;
     // write PBP header
-    sceIoWrite(pbp_fd, &pbp_data, sizeof(struct pbp));
+    if (write_all(pbp_fd, &pbp_data, sizeof(struct pbp)) < 0) goto cleanup;
     // write SFO data
-    sceIoWrite(pbp_fd, buffer, size);
+    if (write_all(pbp_fd, buffer, size) < 0) goto cleanup;
     if(eboot) {
-        sceIoLseek32(sfo_fd, pbp_data.icon0_offset, PSP_SEEK_SET);
+        if (sceIoLseek32(sfo_fd, pbp_data.icon0_offset, PSP_SEEK_SET) < 0) goto cleanup;
     }
     int imgsize = pbp_data.icon1_offset - pbp_data.icon0_offset;
     if((!eboot || pbp_data.icon0_offset != pbp_data.icon1_offset) && api != PSP_INIT_KEYCONFIG_VSH) {
@@ -224,12 +225,12 @@ void write_pbp(const char *path, const char *eboot, void *argp) {
     }
     pbp_data.icon0_offset = pbp_data.sfo_offset + size;
     // write ICON0.PNG
-    size = append_file(buffer, pbp_fd, sfo_fd, imgsize);
+    { int copied = append_file(buffer, pbp_fd, sfo_fd, imgsize); if (copied < 0) goto cleanup; size = copied; }
 
     pbp_data.icon1_offset = pbp_data.icon0_offset + size;
     pbp_data.pic0_offset = pbp_data.icon0_offset + size;
     if(eboot) {
-        sceIoLseek32(sfo_fd, pbp_data.pic1_offset, PSP_SEEK_SET);
+        if (sceIoLseek32(sfo_fd, pbp_data.pic1_offset, PSP_SEEK_SET) < 0) goto cleanup;
     }
     if(pic1 < 0) {
         create_path(buffer, argp, "prxshot.ini");
@@ -250,19 +251,22 @@ void write_pbp(const char *path, const char *eboot, void *argp) {
     pbp_data.pic1_offset = pbp_data.icon0_offset + size;
     // write PIC1.PNG
     if(pic1) {
-        size = append_file(buffer, pbp_fd, sfo_fd, imgsize);
+        int copied = append_file(buffer, pbp_fd, sfo_fd, imgsize);
+        if (copied < 0) goto cleanup;
+        size = copied;
     } else {
         size = 0;
     }
-    kfree(buffer_id);
     pbp_data.snd0_offset = pbp_data.pic1_offset + size;
     pbp_data.psp_offset = pbp_data.pic1_offset + size;
     pbp_data.psar_offset = pbp_data.pic1_offset + size;
-    sceIoLseek32(pbp_fd, 0, PSP_SEEK_SET);
+    if (sceIoLseek32(pbp_fd, 0, PSP_SEEK_SET) < 0) goto cleanup;
     // write updated PBP header
-    sceIoWrite(pbp_fd, &pbp_data, sizeof(struct pbp));
-    sceIoClose(pbp_fd);
-    if(eboot) {
-        sceIoClose(sfo_fd);
-    }
+    if (write_all(pbp_fd, &pbp_data, sizeof(struct pbp)) < 0) goto cleanup;
+    success = 1;
+cleanup:
+    if (sfo_fd >= 0 && sceIoClose(sfo_fd) < 0) success = 0;
+    if (sceIoClose(pbp_fd) < 0) success = 0;
+    if (!success && sceIoRemove(pbpname) < 0) return -2;
+    return success ? 0 : -1;
 }

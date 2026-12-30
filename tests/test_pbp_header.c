@@ -12,13 +12,13 @@ typedef int SceUID;
 #define kprintf(...) ((void)0)
 static unsigned char data[8192];
 static int length, position, short_read, seek_failure;
-static int sceIoLseek32(int fd, int offset, int whence) {
+int sceIoLseek32(int fd, int offset, int whence) {
     (void)fd;
     if (seek_failure) return -1;
     position = (whence == PSP_SEEK_END ? length : 0) + offset;
     return position;
 }
-static int sceIoRead(int fd, void *target, int size) {
+int sceIoRead(int fd, void *target, int size) {
     (void)fd;
     if (short_read || position < 0 || size > length - position) return 0;
     memcpy(target, data + position, size); position += size; return size;
@@ -28,8 +28,8 @@ static char storage[BUFFER_SIZE];
 static void *buffer = storage;
 static int buffer_id;
 static void *kalloc(int size, const char *name, int *id, int part, int type) { (void)size; (void)name; (void)id; (void)part; (void)type; return storage; }
-static int sceIoOpen(const char *path, int flags, int mode) { (void)path; (void)flags; (void)mode; position = 0; return 1; }
-static int sceIoClose(int fd) { (void)fd; return 0; }
+int sceIoOpen(const char *path, int flags, int mode) { (void)path; (void)flags; (void)mode; position = 0; return 1; }
+int sceIoClose(int fd) { (void)fd; return 0; }
 int read_sfo_id(SceUID fd, char *buf, int size, char *id, int id_size) {
     (void)fd; (void)buf;
     if (size != 40 || position != 40 || id_size < 10) return 0;

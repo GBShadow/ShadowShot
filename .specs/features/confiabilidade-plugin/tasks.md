@@ -107,6 +107,7 @@ T1 -> T2 -> T3 -> T4 -> T5 -> T6 -> T7 -> T8 -> T9 -> T10 -> T11 -> T12
 **Gate**: Host e Sanitizer quando suportado.
 
 ### T8: Tornar PSCM transacional
+**Status**: Concluída para o fluxo VSH testado: sucesso, colisão e 17 falhas injetadas; build PSP aprovado. Falhas retornam ao chamador, com código distinto para falha de remoção.
 **What**: Centralizar limpeza e validar operações da criação de PSCM, mantendo somente arquivos completos gerados pela tentativa.
 **Where**: `pbp.c`
 **Depends on**: T7

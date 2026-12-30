@@ -218,7 +218,8 @@ void update_xmb_cache() {
 
 int pbp_thread_start(SceSize args, void *argp) {
     kprintf("pbp_thread_start called\n");
-    write_pbp(screenshot_basedir, *eboot_path ? eboot_path : NULL, argp);
+    int result = write_pbp(screenshot_basedir, *eboot_path ? eboot_path : NULL, argp);
+    if (result < 0) return result;
     // refresh the cache after creating the PSCM.DAT
     update_xmb_cache();
     return 0;
