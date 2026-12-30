@@ -1,6 +1,9 @@
 from pathlib import Path
 
 source = Path('main.c').read_text(encoding='utf-8')
+start = source.index('int pbp_thread_start(')
+end = source.index('\nint module_start_handler(', start)
+Path('tests/build/pbp_thread.inc').write_text(source[start:end], encoding='utf-8')
 start = source.index('int take_shot(')
 end = source.index('\nstatic int valid_picture_format(', start)
 Path('tests/build/take_shot.inc').write_text(source[start:end], encoding='utf-8')
