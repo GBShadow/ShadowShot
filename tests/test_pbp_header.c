@@ -52,8 +52,9 @@ int main(void) {
     valid(); p->icon1_offset = 79; ok &= read_pbp_header(1, &out) < 0;
     valid(); length = 6000; p->icon0_offset = p->icon1_offset = p->pic0_offset = p->pic1_offset = p->snd0_offset = p->psp_offset = p->psar_offset = 5000; ok &= read_pbp_header(1, &out) < 0;
     valid(); seek_failure = 1; ok &= read_pbp_header(1, &out) < 0;
+    valid(); length = 3040; p->icon0_offset = p->icon1_offset = p->pic0_offset = p->pic1_offset = p->snd0_offset = p->psp_offset = p->psar_offset = 3040; ok &= read_pbp_header(1, &out) == 3000;
     valid(); ok &= read_gameid("valid.pbp", id, sizeof(id)) == 1 && strcmp(id, "ULUS12345") == 0;
     valid(); p->icon0_offset = 9000; ok &= read_gameid("invalid.pbp", id, sizeof(id)) == 0;
     if (!ok) { fputs("PBP header test failed\n", stderr); return 1; }
-    puts("PBP header: 10 scenarios passed"); return 0;
+    puts("PBP header: 11 scenarios passed"); return 0;
 }

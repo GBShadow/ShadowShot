@@ -8,7 +8,7 @@
 #include <string.h>
 #include "sfo.h"
 
-#define SFO_WORKSPACE_SIZE 2048
+#define SFO_WORKSPACE_SIZE (4096 - SFO_SIZE)
 
 struct sfo_view {
     unsigned char *data;
@@ -22,7 +22,7 @@ static int load_sfo(SceUID fd, char *buffer, int size, struct sfo_view *view) {
     unsigned char *data;
     struct sfo *h;
     if (!buffer || size < (int)sizeof(struct sfo) || size > SFO_WORKSPACE_SIZE) return 0;
-    data = (unsigned char *)buffer + SFO_WORKSPACE_SIZE;
+    data = (unsigned char *)buffer + SFO_SIZE;
     if (sceIoRead(fd, data, size) != size) return 0;
     h = (struct sfo *)data;
     if (memcmp(h->id, "\0PSF", 4) != 0 || h->pair_count > ((unsigned int)size - sizeof(*h)) / sizeof(struct sfo_index)) return 0;

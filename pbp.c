@@ -43,7 +43,7 @@ static int read_pbp_header(SceUID fd, struct pbp *header) {
     if (offsets[0] < sizeof(*header)) return -1;
     for (int i = 0; i < 8; i++)
         if (offsets[i] > (unsigned int)file_size || (i && offsets[i] < offsets[i - 1])) return -1;
-    if (offsets[1] - offsets[0] < sizeof(struct sfo) || offsets[1] - offsets[0] > BUFFER_SIZE / 2) return -1;
+    if (offsets[1] - offsets[0] < sizeof(struct sfo) || offsets[1] - offsets[0] > BUFFER_SIZE - SFO_SIZE) return -1;
     if (sceIoLseek32(fd, offsets[0], PSP_SEEK_SET) != (int)offsets[0]) return -1;
     return offsets[1] - offsets[0];
 }

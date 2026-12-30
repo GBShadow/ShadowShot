@@ -1,7 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "sfo.h"
-static unsigned char input[512];
+static unsigned char input[4096];
 static int length, position, short_read;
 int sceIoRead(int fd, void *dst, int size) {
     (void)fd;
@@ -36,6 +36,7 @@ int main(void) {
     fixture(); memset(input + h->key_offset, 'x', h->value_offset - h->key_offset); ok &= read_sfo_id(1, buffer, length, result, sizeof(result)) == 0;
     fixture(); input[77] = 'X'; ok &= read_sfo_id(1, buffer, length, result, sizeof(result)) == 0;
     fixture(); input[1] = 'X'; ok &= read_sfo(1, buffer, length) == 0;
+    fixture(); length = 3000; ok &= read_sfo_id(1, buffer, length, result, sizeof(result)) == 1 && strcmp(result, "ULUS12345") == 0;
     {
         FILE *file = fopen("xmb.sfo", "rb");
         int bytes = file ? (int)fread(input, 1, sizeof(input), file) : -1;
@@ -44,5 +45,5 @@ int main(void) {
         ok &= bytes == 236 && read_sfo_title(1, buffer, length, result, sizeof(result)) == sizeof(result) && strcmp(result, "XMB") == 0;
     }
     if (!ok) { fputs("SFO test failed\n", stderr); return 1; }
-    puts("SFO: 12 scenarios passed"); return 0;
+    puts("SFO: 13 scenarios passed"); return 0;
 }
