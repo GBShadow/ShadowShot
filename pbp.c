@@ -90,7 +90,7 @@ int generate_gameid(const char *path, char *id_buf, int id_size) {
             // we need a way to identity one homebrew from another.
             char digest[20];
             sceKernelUtilsSha1Digest((u8 *)title, (u32)res, (u8 *)digest);
-            sprintf(buffer, "PS%08lX", *(u32 *)digest);
+            sprintf(buffer, "PS%08lX", (unsigned long)*(u32 *)digest);
             memcpy(id_buf, buffer, id_size-1);
             id_buf[id_size-1] = 0;
         } else {

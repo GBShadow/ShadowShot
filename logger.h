@@ -38,7 +38,7 @@ extern char buffer_log[256];
 
 #define kprintf(format, ...) { \
     sprintf(buffer_log, format, ## __VA_ARGS__); \
-    kwrite(LOGFILE, buffer_log, strlen(buffer_log)); \
+    klog_error("ms0:", buffer_log, (int)strlen(buffer_log)); \
 }
 
 #endif
