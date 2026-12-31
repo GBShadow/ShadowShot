@@ -1,0 +1,6 @@
+*.o
+exports.c
+prxshot.elf
+prxshot.prx
+tests/build/
+tests/build-sanitize/
