@@ -7,7 +7,7 @@
 
 static unsigned char source_sfo[512], source_pbp[1024], result[2048], scratch[4096];
 static const unsigned char *expected_title;
-static int sfo_len, pbp_len, pos[4], opened[4], result_len, exists, api, pic1_enabled, digest_mismatch, fail_remove, fail_pbp_read, is_pic1_fd;
+static int sfo_len, pbp_len, pos[4], opened[4], result_len, exists, api, pic1_enabled, digest_mismatch, fail_remove, fail_pbp_read, fail_pic1_read, fail_sfo_read, is_pic1_fd;
 
 int sceKernelInitKeyConfig(void) { return api; }
 int sceKernelUtilsSha1Digest(const unsigned char *data, unsigned int size, unsigned char *digest) {
@@ -43,6 +43,8 @@ int sceIoRead(int fd, void *dst, int size) {
     static const unsigned char icon[] = {1, 2, 3, 4};
     static const unsigned char pic1[] = {5, 6, 7, 8};
     if (fd == 2 && fail_pbp_read) return -1;
+    if (fd == 3 && pos[fd] >= 0 && fail_sfo_read) return -1;
+    if (fd == 3 && pos[fd] < 0 && is_pic1_fd && fail_pic1_read) return -1;
     if (fd == 3 && pos[fd] < 0) { src = is_pic1_fd ? pic1 : icon; offset = -pos[fd] - 1; length = 4; }
     if (offset < 0 || size < 0 || offset > length) return -1;
     if (size > length - offset) size = length - offset;
@@ -107,6 +109,11 @@ int main(void) {
     exists = result_len = 0; fail_pbp_read = 1; fail_remove = 1;
     ok &= write_pbp("ms0:/shots", "ms0:/source.pbp", "ms0:/plugin/prxshot.prx") == -2 && exists && !opened[1] && !opened[2];
     fail_pbp_read = 0; fail_remove = 0;
+    api = 2; pic1_enabled = 0; exists = result_len = 0; fail_sfo_read = 1; fail_remove = 0;
+    ok &= write_pbp("ms0:/shots", NULL, "ms0:/plugin/prxshot.prx") == -1 && !exists && !opened[1] && !opened[3];
+    fail_sfo_read = 0; pic1_enabled = 1; exists = result_len = 0; fail_pic1_read = 1; fail_remove = 1;
+    ok &= write_pbp("ms0:/shots", NULL, "ms0:/plugin/prxshot.prx") == -2 && exists && !opened[1] && !opened[3];
+    fail_pic1_read = 0; fail_remove = 0;
     {
         struct sfo *h = (struct sfo *)source_sfo;
         struct sfo_index *entry = (struct sfo_index *)(source_sfo + sizeof(*h));

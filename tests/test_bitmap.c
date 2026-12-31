@@ -65,6 +65,20 @@ int main(int argc, char **argv)
     frame[(271 * 512) * 4] = 0x12;
     frame[(271 * 512) * 4 + 1] = 0x34;
     frame[(271 * 512) * 4 + 2] = 0x56;
+    if (argc == 3 && strcmp(argv[1], "--dump") == 0) {
+        FILE *fp;
+        frame[(0 * 512 + 0) * 4 + 0] = 0x33; frame[(0 * 512 + 0) * 4 + 1] = 0x22; frame[(0 * 512 + 0) * 4 + 2] = 0x11;
+        frame[(0 * 512 + 479) * 4 + 0] = 0x66; frame[(0 * 512 + 479) * 4 + 1] = 0x55; frame[(0 * 512 + 479) * 4 + 2] = 0x44;
+        frame[(271 * 512 + 479) * 4 + 0] = 0x99; frame[(271 * 512 + 479) * 4 + 1] = 0x88; frame[(271 * 512 + 479) * 4 + 2] = 0x77;
+        frame[(136 * 512 + 240) * 4 + 0] = 0xcc; frame[(136 * 512 + 240) * 4 + 1] = 0xbb; frame[(136 * 512 + 240) * 4 + 2] = 0xaa;
+        reset();
+        ok = bitmapWrite(frame, scratch, PSP_DISPLAY_PIXEL_FORMAT_8888, 512, "dump.bmp") == 0 && output_size == BMP_SIZE;
+        fp = ok ? fopen(argv[2], "wb") : NULL;
+        if (!fp || fwrite(output, 1, (size_t)output_size, fp) != (size_t)output_size) ok = 0;
+        if (fp) fclose(fp);
+        free(frame); free(scratch);
+        return ok ? 0 : 1;
+    }
     ok = bitmapWrite(frame, scratch, PSP_DISPLAY_PIXEL_FORMAT_8888, 512, "test.bmp") == 0 &&
          output_size == BMP_SIZE && output[0] == 'B' && output[1] == 'M' &&
          output[54] == 0x56 && output[55] == 0x34 && output[56] == 0x12;
