@@ -33,6 +33,7 @@
 #include "pspdefs.h"
 #include "kalloc.h"
 #include "bitmap.h"
+#include "png.h"
 #include "pbp.h"
 #include "minIni.h"
 #include "logger.h"
@@ -67,6 +68,7 @@ int umd_need_gameid = 0;
 // prxshot.ini settings
 int key_button;
 static int led_feedback = 1;
+static int screenshot_format_png = 0;
 int force_ms0;
 int clear_cache;
 unsigned int key_timeout;
@@ -97,6 +99,15 @@ int take_shot(const char *path) {
 	int frame_width, pixel_format;
 	unsigned int ptr;
 	int result = -1;
+	if (screenshot_format_png) {
+		sceDisplayWaitVblankStart();
+		if (sceDisplayGetFrameBuf(&frame_addr, &frame_width, &pixel_format, PSP_DISPLAY_SETBUF_NEXTFRAME) >= 0 && frame_addr) {
+			ptr = (unsigned int)frame_addr;
+			ptr |= ptr & 0x80000000 ? 0xA0000000 : 0x40000000;
+			result = pngWrite((void *)ptr, pixel_format, frame_width, path);
+		}
+		return result;
+	}
 	void *mem = get_mem(BMP_SIZE, &block_id);
 	if(mem) {
 		sceDisplayWaitVblankStart();
@@ -110,8 +121,13 @@ int take_shot(const char *path) {
 	return result;
 }
 
+static const char *default_picture_format(void) {
+    return screenshot_format_png ? "%s/pic_%04d.png" : "%s/pic_%04d.bmp";
+}
+
 static int valid_picture_format(const char *format) {
     const char *p;
+    const char *ext = screenshot_format_png ? ".png" : ".bmp";
     int numbers = 0, timestamps = 0;
     if (strncmp(format, "%s/", 3) != 0) return 0;
     p = format + 3;
@@ -131,12 +147,12 @@ static int valid_picture_format(const char *format) {
             p++;
         }
     }
-    return (numbers || timestamps) && p - format >= 4 && strcmp(p - 4, ".bmp") == 0;
+    return (numbers || timestamps) && p - format >= 4 && strcmp(p - 4, ext) == 0;
 }
 
 static void validate_picture_setting(int length) {
     if (length >= (int)sizeof(picture) - 1 || !valid_picture_format(picture))
-        strcpy(picture, "%s/pic_%04d.bmp");
+        strcpy(picture, default_picture_format());
 }
 
 static int format_timestamp(char *out, int capacity) {
@@ -175,12 +191,13 @@ static int render_picture_path(char *out, int capacity, const char *format, cons
 
 int update_filename(const char *basedir, char *filename) {
     int end = last_id;
-    const char *format = valid_picture_format(picture) ? picture : "%s/pic_%04d.bmp";
+    const char *fallback = default_picture_format();
+    const char *format = valid_picture_format(picture) ? picture : fallback;
     char timestamp[20] = {0};
     int has_ts = strstr(format, "%t") != NULL;
     int has_num = strstr(format, "%04d") != NULL;
     if (has_ts && format_timestamp(timestamp, sizeof(timestamp)) < 0) {
-        format = "%s/pic_%04d.bmp";
+        format = fallback;
         has_ts = 0;
         has_num = 1;
     }
@@ -190,14 +207,14 @@ int update_filename(const char *basedir, char *filename) {
             if (fd < 0) return last_id;
             sceIoClose(fd);
         }
-        format = "%s/pic_%04d.bmp";
+        format = fallback;
         has_ts = 0;
         has_num = 1;
     }
     do {
         int len = render_picture_path(filename, sizeof(screenshot_filename), format, basedir, last_id, timestamp);
         if (len < 0) {
-            format = "%s/pic_%04d.bmp";
+            format = fallback;
             has_ts = 0;
             len = render_picture_path(filename, sizeof(screenshot_filename), format, basedir, last_id, timestamp);
             if (len < 0) return -1;
@@ -375,11 +392,19 @@ static inline void read_settings(const char *argp) {
     create_path(ini_path, argp, "prxshot.ini");
     debug_log_enabled = ini_getbool("General", "DebugLog", 0, ini_path);
     led_feedback = ini_getbool("General", "LedFeedback", 1, ini_path);
+    {
+        char fmt_buf[16];
+        fmt_buf[0] = 0;
+        ini_gets("General", "ScreenshotFormat", "BMP", fmt_buf, sizeof(fmt_buf), ini_path);
+        screenshot_format_png = (fmt_buf[0] == 'P' || fmt_buf[0] == 'p') &&
+            (fmt_buf[1] == 'N' || fmt_buf[1] == 'n') &&
+            (fmt_buf[2] == 'G' || fmt_buf[2] == 'g') && fmt_buf[3] == 0;
+    }
     key_button = ini_getlhex("General", "ScreenshotKey", PSP_CTRL_NOTE, ini_path);
     kprintf("Read ScreenshotKey: %08X\n", key_button);
     key_timeout = ini_getl("General", "KeyTimeout", 0, ini_path);
     kprintf("Read KeyTimeout: %08X\n", key_timeout);
-    validate_picture_setting(ini_gets("General", "ScreenshotName", "%s/pic_%04d.bmp", picture, sizeof(picture), ini_path));
+    validate_picture_setting(ini_gets("General", "ScreenshotName", default_picture_format(), picture, sizeof(picture), ini_path));
     kprintf("Read ScreenshotName: %s\n", picture);
     force_ms0 = ini_getbool("General", "PSPGoUseMS0", 0, ini_path);
     clear_cache = ini_getbool("General", "XMBClearCache", 0, ini_path);

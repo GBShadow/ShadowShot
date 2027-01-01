@@ -130,6 +130,7 @@ T7 -> T8
 **Gate**: Full
 
 ### T6: Integrar `ScreenshotFormat` (`BMP`/`PNG`) no fluxo de captura
+**Status**: Concluída (gate Build aprovado: `capture: 13`, `filename: 16` + `prxshot.prx` com `png.o` sem símbolos indefinidos).
 **What**: Ler `ScreenshotFormat` de `prxshot.ini` em `main.c`, usar `BMP` para valor ausente/inválido e `PNG` (`pngWrite`) quando configurado, mantendo `.png` em `valid_picture_format` e atualização do `Makefile` (`png.o`), com testes em `tests/test_capture.c` e `tests/test_filename.c`.
 **Where**: `main.c`
 **Depends on**: T5

@@ -176,8 +176,8 @@ Após a `v0.5.0`, o ShadowShot está confiável e validado no PSP Street (`model
 | V060-11 | P2: Regressão ERR-002, warnings e CI | - | Pending |
 | V060-12 | P2: Regressão ERR-002, warnings e CI | - | Pending |
 | V060-13 | P2: Regressão ERR-002, warnings e CI | - | Pending |
-| V060-14 | P3: Formato PNG opcional | - | Pending |
-| V060-15 | P3: Formato PNG opcional | - | Pending |
+| V060-14 | P3: Formato PNG opcional | Phase 2 (T4/T6) | Verified |
+| V060-15 | P3: Formato PNG opcional | Phase 2 (T5/T6) | Verified |
 
 **Coverage:** 15 total, 0 mapped to tasks, 15 unmapped (fase Specify).
 

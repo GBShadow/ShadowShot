@@ -4,7 +4,7 @@ typedef int SceUID;
 #define PSP_O_RDONLY 16
 #define MAX_IMAGES 10000
 typedef struct { unsigned short year, month, day, hour, minute, second; unsigned int microsecond; } ScePspDateTime;
-static int last_id, rtc_fail, file_collision;
+static int last_id, rtc_fail, file_collision, screenshot_format_png;
 static char picture[32];
 static char screenshot_filename[64];
 static int sceRtcGetCurrentClockLocalTime(ScePspDateTime *dt) {
@@ -54,6 +54,12 @@ int main(void) {
     file_collision = 0; strcpy(picture, "%s/shot_%t.bmp"); last_id = 0;
     ok &= update_filename("1234567890123456789012345678901234567890123456", output) >= 0 &&
         strcmp(output, "1234567890123456789012345678901234567890123456/pic_0000.bmp") == 0;
+    /* V060-14/15: PNG extension selection */
+    screenshot_format_png = 1; strcpy(picture, "%s/pic_%04d.bmp"); last_id = 0;
+    ok &= update_filename("ms0:/PSP/X", output) >= 0 && strcmp(output, "ms0:/PSP/X/pic_0000.png") == 0;
+    strcpy(picture, "%s/shot_%04d.png"); last_id = 3;
+    ok &= update_filename("ms0:/PSP/X", output) >= 0 && strcmp(output, "ms0:/PSP/X/shot_0003.png") == 0;
+    screenshot_format_png = 0;
     if (!ok) { fputs("filename test failed\n", stderr); return 1; }
-    puts("filename: 14 scenarios passed"); return 0;
+    puts("filename: 16 scenarios passed"); return 0;
 }
