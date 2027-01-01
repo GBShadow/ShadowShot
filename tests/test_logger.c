@@ -39,22 +39,22 @@ int main(void) {
     ok &= klog_error("ef0:/PSP/SCREENSHOT", message, 0) == -1;
     ok &= klog_error("ef0:/PSP/SCREENSHOT", NULL, 4) == -1;
     debug_log_enabled = 0; close_count = 0; length = 0; saved[0] = 0;
-    klog_debug("ms0:/PSP/SCREENSHOT", "ignored %d\n", 1);
+    kprintf("ignored %d\n", 1);
     ok &= close_count == 0 && length == 0;
     ok &= klog_error("ms0:/PSP/SCREENSHOT", message, sizeof(message) - 1) == 0 &&
         strcmp(saved, message) == 0;
     debug_log_enabled = 1; open_fail = 1; length = 0; saved[0] = 0;
-    klog_debug("ms0:/PSP/SCREENSHOT", "dbg=%d\n", 42);
+    kprintf("dbg=%d\n", 42);
     ok &= strcmp(opened_path, "ef0:/prxshot.log") == 0 && strcmp(saved, "dbg=42\n") == 0;
     {
         char big[320];
         memset(big, 'A', sizeof(big) - 1); big[sizeof(big) - 1] = 0;
         open_fail = 0; length = 0; saved[0] = 0;
-        klog_debug("ms0:/PSP/SCREENSHOT", "%s", big);
+        kprintf("%s", big);
         ok &= length == 255 && saved[254] == 'A' && saved[255] == 0;
     }
     open_fail = 3; length = 0;
-    klog_debug("ms0:/PSP/SCREENSHOT", "unreachable\n");
+    kprintf("unreachable\n");
     ok &= length == 0;
     debug_log_enabled = 0;
     if (!ok) { fputs("logger test failed\n", stderr); return 1; }

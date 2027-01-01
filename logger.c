@@ -18,12 +18,10 @@
  */
 
 #include <pspiofilemgr.h>
-#include <stdarg.h>
 #include "logger.h"
 
 int debug_log_enabled = 0;
-
-static char debug_buffer[256];
+char debug_buffer[256];
 
 int kwrite(const char *path, const void *buffer, int buflen) {
     int written = 0;
@@ -48,15 +46,9 @@ int klog_error(const char *basedir, const void *buffer, int buflen) {
     return kwrite(second, buffer, buflen) == buflen ? 0 : -1;
 }
 
-void klog_debug(const char *basedir, const char *format, ...) {
-    va_list args;
-    int len;
-    if (!debug_log_enabled || !format) return;
-    va_start(args, format);
-    len = vsnprintf(debug_buffer, sizeof(debug_buffer), format, args);
-    va_end(args);
-    if (len <= 0) return;
-    if (len >= (int)sizeof(debug_buffer)) len = (int)sizeof(debug_buffer) - 1;
-    klog_error(basedir ? basedir : "ms0:", debug_buffer, len);
+void klog_debug_write(const char *basedir, const char *buffer, int buflen) {
+    if (!debug_log_enabled || !buffer || buflen <= 0) return;
+    if (buflen >= (int)sizeof(debug_buffer)) buflen = (int)sizeof(debug_buffer) - 1;
+    klog_error(basedir ? basedir : "ms0:", buffer, buflen);
 }
 

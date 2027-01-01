@@ -4,6 +4,19 @@ typedef unsigned int SceSize;
 typedef int SceUID;
 typedef struct { int size, status, exitStatus; } SceKernelThreadInfo;
 #define PSP_THREAD_STOPPED 16
+#define SCE_LED_POWER 1
+#define LED_ON 1
+#define LED_OFF 0
+#define SCE_KERNEL_ERROR_UNKNOWN_THID ((int)0x80020198)
+static int led_calls, led_last, led_off_count, led_on_count, led_error, delay_calls, led_feedback = 1;
+static int sceSysconCtrlLED(int led, int state) {
+    if (led != SCE_LED_POWER) return -1;
+    led_calls++; led_last = state;
+    if (state == LED_OFF) led_off_count++;
+    else if (state == LED_ON) led_on_count++;
+    return led_error ? -1 : 0;
+}
+static int sceKernelDelayThread(unsigned int usec) { (void)usec; delay_calls++; return 0; }
 static char screenshot_basedir[32] = "dir", screenshot_filename[64];
 static char eboot_path[128];
 static int last_id, generated, shot_calls, thread_calls, cache_calls;
@@ -24,7 +37,7 @@ static void update_xmb_cache(void) { cache_calls++; }
 static SceUID sceKernelCreateThread(const char *name, int (*entry)(SceSize, void *), int priority, int stack, int flags, void *opt) { (void)name; (void)entry; (void)priority; (void)stack; (void)flags; (void)opt; thread_calls++; return create_error ? -1 : 1; }
 static int sceKernelStartThread(int id, SceSize size, void *arg) { (void)id; (void)size; (void)arg; return start_error ? -1 : 0; }
 static int sceKernelDeleteThread(int id) { (void)id; return 0; }
-static int sceKernelReferThreadStatus(int id, SceKernelThreadInfo *info) { (void)id; if (refer_error) return -1; info->status = thread_status; info->exitStatus = thread_exit; return 0; }
+static int sceKernelReferThreadStatus(int id, SceKernelThreadInfo *info) { (void)id; if (refer_error == 2) return SCE_KERNEL_ERROR_UNKNOWN_THID; if (refer_error) return -1; info->status = thread_status; info->exitStatus = thread_exit; return 0; }
 #include "build/capture_loop.inc"
 int main(void) {
     int ok = 1, created = 0;
@@ -71,6 +84,26 @@ int main(void) {
         strcmp(last_log, "Failed to remove incomplete PSCM.DAT\n") == 0;
     retry_failed_logs();
     ok &= bmp_logged == 1 && pbp_logged == 1;
+    /* V060-01/02/03: LED feedback */
+    thread_exit = 0; pbp_thread_id = -1;
+    led_calls = led_off_count = led_on_count = delay_calls = 0; led_feedback = 1; shot_error = 0; log_error = 0; led_error = 0;
+    ok &= capture_once(0, NULL, &created) == 0 && led_off_count == 1 && led_on_count == 1 && led_last == LED_ON;
+    led_calls = led_off_count = led_on_count = 0; shot_error = 1;
+    ok &= capture_once(0, NULL, &created) == 0 && led_off_count == 3 && led_on_count == 3 && led_last == LED_ON;
+    led_calls = led_off_count = led_on_count = 0; shot_error = -2; log_error = 1;
+    ok &= capture_once(0, NULL, &created) == -2 && led_off_count == 3 && led_on_count == 3 && led_last == LED_ON;
+    led_calls = led_off_count = led_on_count = 0; led_feedback = 0; shot_error = 0; log_error = 0;
+    ok &= capture_once(0, NULL, &created) == 0 && led_calls == 0;
+    led_feedback = 1; led_error = 1; led_calls = led_off_count = led_on_count = 0;
+    ok &= capture_once(0, NULL, &created) == 0 && led_off_count == 1 && led_on_count == 1;
+    led_error = 0; pbp_thread_id = 5; thread_exit = -3; led_calls = led_off_count = led_on_count = 0;
+    ok &= check_pbp_thread(&created) == 0 && led_off_count == 3 && led_on_count == 3 && led_last == LED_ON;
+    /* V060-07/08: UNKNOWN_THID recovery vs other error */
+    pbp_thread_id = 7; created = 1; refer_error = 2;
+    ok &= check_pbp_thread(&created) == 0 && pbp_thread_id == -1 && created == 0;
+    pbp_thread_id = 7; created = 1; refer_error = 1;
+    ok &= check_pbp_thread(&created) == 1 && pbp_thread_id == 7 && created == 1;
+    refer_error = 0; pbp_thread_id = -1;
     if (!ok) { fputs("capture loop test failed\n", stderr); return 1; }
-    puts("capture loop: 19 scenarios passed"); return 0;
+    puts("capture loop: 27 scenarios passed"); return 0;
 }

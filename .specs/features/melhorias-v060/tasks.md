@@ -68,6 +68,7 @@ T7 -> T8
 **Gate**: Quick
 
 ### T2: Adicionar feedback LED, `DebugLog` e recuperação `UNKNOWN_THID` em `main.c`
+**Status**: Concluída (gate Quick + Build PSP limpo sem símbolos indefinidos; `capture loop: 27 scenarios passed`).
 **What**: Ler `LedFeedback` e `DebugLog` de `prxshot.ini`, implementar `pulse_led` (1 pulso OK, 3 erro/log, restaura `LED_ON`, ignora erro negativo) e recuperar `pbp_thread_id` quando `sceKernelReferThreadStatus` retornar `SCE_KERNEL_ERROR_UNKNOWN_THID` (`0x80020198`), com testes em `tests/test_loop.c`.
 **Where**: `main.c`
 **Depends on**: T1

@@ -23,6 +23,8 @@
 #include <pspthreadman.h>
 #include <pspctrl.h>
 #include <pspinit.h>
+#include <pspsyscon.h>
+#include <pspkerror.h>
 
 #include <stdio.h>
 #include <string.h>
@@ -63,6 +65,7 @@ int umd_need_gameid = 0;
 
 // prxshot.ini settings
 int key_button;
+static int led_feedback = 1;
 int force_ms0;
 int clear_cache;
 unsigned int key_timeout;
@@ -310,6 +313,8 @@ inline void boot_info() {
 
 static inline void read_settings(const char *argp) {
     create_path(ini_path, argp, "prxshot.ini");
+    debug_log_enabled = ini_getbool("General", "DebugLog", 0, ini_path);
+    led_feedback = ini_getbool("General", "LedFeedback", 1, ini_path);
     key_button = ini_getlhex("General", "ScreenshotKey", PSP_CTRL_NOTE, ini_path);
     kprintf("Read ScreenshotKey: %08X\n", key_button);
     key_timeout = ini_getl("General", "KeyTimeout", 0, ini_path);
@@ -373,6 +378,17 @@ static unsigned int pending_log_errors;
 #define PENDING_BMP_LOG 1
 #define PENDING_PBP_LOG 2
 
+static void pulse_led(int count) {
+    int i;
+    if (!led_feedback || count <= 0) return;
+    for (i = 0; i < count; i++) {
+        (void)sceSysconCtrlLED(SCE_LED_POWER, LED_OFF);
+        sceKernelDelayThread(100000);
+        (void)sceSysconCtrlLED(SCE_LED_POWER, LED_ON);
+        if (i + 1 < count) sceKernelDelayThread(100000);
+    }
+}
+
 static void retry_failed_logs(void) {
     if (pending_log_errors & PENDING_BMP_LOG) {
         const char message[] = "Failed to remove incomplete BMP\n";
@@ -388,14 +404,24 @@ static void retry_failed_logs(void) {
 
 static int check_pbp_thread(int *pbp_created) {
     SceKernelThreadInfo info;
+    int ref;
     if (pbp_thread_id < 0) return 0;
     memset(&info, 0, sizeof(info));
     info.size = sizeof(info);
-    if (sceKernelReferThreadStatus(pbp_thread_id, &info) < 0 || info.status != PSP_THREAD_STOPPED)
+    ref = sceKernelReferThreadStatus(pbp_thread_id, &info);
+    if (ref == (int)SCE_KERNEL_ERROR_UNKNOWN_THID) {
+        pbp_thread_id = -1;
+        *pbp_created = 0;
+        return 0;
+    }
+    if (ref < 0 || info.status != PSP_THREAD_STOPPED)
         return 1;
     sceKernelDeleteThread(pbp_thread_id);
     pbp_thread_id = -1;
-    if (info.exitStatus == -3) pending_log_errors |= PENDING_PBP_LOG;
+    if (info.exitStatus == -3) {
+        pending_log_errors |= PENDING_PBP_LOG;
+        pulse_led(3);
+    }
     if (info.exitStatus < 0) *pbp_created = 0;
     return 0;
 }
@@ -409,20 +435,26 @@ static int capture_once(SceSize args, void *argp, int *pbp_created) {
         last_id = 0;
         *pbp_created = 0;
     }
-    if (update_filename(screenshot_basedir, screenshot_filename) < 0) return -1;
+    if (update_filename(screenshot_basedir, screenshot_filename) < 0) {
+        pulse_led(3);
+        return -1;
+    }
     int shot_result = take_shot(screenshot_filename);
     if (shot_result != 0) {
         if (shot_result == -2) {
             const char message[] = "Failed to remove incomplete BMP\n";
             if (klog_error(screenshot_basedir, message, sizeof(message) - 1) < 0) {
                 pending_log_errors |= PENDING_BMP_LOG;
+                pulse_led(3);
                 return -2;
             }
         }
         kprintf("Screenshot fail\n");
+        pulse_led(3);
         return 0;
     }
     kprintf("Screenshot OK\n");
+    pulse_led(1);
     if (check_pbp_thread(pbp_created)) return 0;
     if (!*pbp_created) {
         SceUID thid = sceKernelCreateThread("pbp_thread", pbp_thread_start, 0x20, 4096, 0, 0);
