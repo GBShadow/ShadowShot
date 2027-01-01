@@ -36,8 +36,11 @@ static int load_sfo(SceUID fd, char *buffer, int size, struct sfo_view *view) {
         if (entry->key_offset >= key_bytes || !memchr(data + h->key_offset + entry->key_offset, 0, key_bytes - entry->key_offset) ||
             entry->data_offset > value_bytes || entry->value_size_with_padding > value_bytes - entry->data_offset ||
             entry->value_size > entry->value_size_with_padding) return 0;
-        if (entry->data_type == 2 && (!entry->value_size ||
-            !memchr(data + h->value_offset + entry->data_offset, 0, entry->value_size))) return 0;
+        if (entry->data_type == 2) {
+            const char *key = (const char *)(data + h->key_offset + entry->key_offset);
+            unsigned int nul_limit = strcmp(key, "TITLE") == 0 ? entry->value_size_with_padding : entry->value_size;
+            if (!nul_limit || !memchr(data + h->value_offset + entry->data_offset, 0, nul_limit)) return 0;
+        }
     }
     return 1;
 }
@@ -108,6 +111,10 @@ int read_sfo(SceUID fd, char *buffer, int size) {
         copy_size = entry->value_size; allocated = i == 0 ? 4 : 128;
         entries[count] = *entry; entries[count].key_offset = key_offset; entries[count].data_offset = value_offset;
         entries[count].value_size_with_padding = allocated;
+        if (i == 1 && (!entry->value_size || !memchr(view.data + view.header->value_offset + entry->data_offset, 0, entry->value_size))) {
+            if (entry->value_size >= 128) return 0;
+            entries[count].value_size = entry->value_size + 1;
+        }
         strcpy(buffer + out->key_offset + key_offset, names[i]);
         key_offset += strlen(names[i]) + 1;
         memcpy(buffer + out->value_offset + value_offset, view.data + view.header->value_offset + entry->data_offset, copy_size);

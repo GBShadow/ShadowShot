@@ -40,6 +40,12 @@ int main(void) {
     fixture(); length = 3000; ok &= read_sfo_id(1, buffer, length, result, sizeof(result)) == 1 && strcmp(result, "ULUS12345") == 0;
     fixture(); length = 208; idx[1].value_size_with_padding = 128; input[90] = 0x5a;
     memset(result, 0, sizeof(result)); ok &= read_sfo_title(1, buffer, length, result, sizeof(result)) == sizeof(result) && result[10] == 0x5a;
+    fixture(); idx[1].value_size = 5; idx[1].value_size_with_padding = 8; input[85] = 0;
+    memset(result, 0, sizeof(result)); ok &= read_sfo_title(1, buffer, length, result, sizeof(result)) == sizeof(result) && strcmp(result, "Title") == 0;
+    position = 0; ok &= read_sfo(1, buffer, length) == SFO_SIZE &&
+        ((struct sfo_index *)(buffer + sizeof(struct sfo)))[0].value_size == 6;
+    fixture(); idx[1].value_size = 5; idx[1].value_size_with_padding = 5;
+    ok &= read_sfo_title(1, buffer, length, result, sizeof(result)) == 0;
     fixture(); length = 208; memset(input + 190, 0x5a, 18);
     memset(result, 0, sizeof(result)); ok &= read_sfo_title(1, buffer, 190, result, sizeof(result)) == sizeof(result) &&
         memcmp(result, input + 80, sizeof(result)) == 0;
@@ -54,5 +60,5 @@ int main(void) {
         ok &= bytes == 236 && read_sfo_title(1, buffer, length, result, sizeof(result)) == sizeof(result) && strcmp(result, "XMB") == 0;
     }
     if (!ok) { fputs("SFO test failed\n", stderr); return 1; }
-    puts("SFO: 16 scenarios passed"); return 0;
+    puts("SFO: 19 scenarios passed"); return 0;
 }
