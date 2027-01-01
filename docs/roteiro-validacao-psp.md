@@ -30,3 +30,17 @@ Em cada cenário, pressionar a combinação configurada, verificar que o sistema
 | POPS (PS1) | **PASS** — `SLUS01476` (*Capcom vs. SNK - Millennium Fight 2000 Pro*) → `PS9450B3D2`: `pic_0000.bmp` (`480×272×24`, 391734 B, 363 cores amostradas) + `PSCM.DAT` válido (16400 B, `ICON0.PNG` válido, 3 pares SFO). ID idêntico ao previsto no host |
 | Configuração e recuperação de falha | **PASS** (`ScreenshotName` inválido `%s/invalido_%x_%04d.bmp` gerou fallback `XMB/pic_0001.bmp`: `480×272×24`, 391734 B, 918 cores amostradas, 991 não-nulas, preservando `pic_0000.bmp`); `ScreenshotKey = 0x000101` funcionou em todos os modos; nenhum `D:\prxshot.log` gerado. Falha forçada de armazenamento no PSP não executada fisicamente (coberta por testes host) |
 | Evidências, limitações e eventuais bloqueios | **9 BMPs e 5 `PSCM.DAT` válidos** inspecionados diretamente em `D:\PSP\SCREENSHOT\` antes da limpeza final. Sem diretórios históricos anteriores no cartão para comparação legada |
+
+
+## Validação física `melhorias-v060` (2027-01-01)
+
+- **Dispositivo:** PSP Street / E1000 (`model=8`), FW `6.60`, ARK-4 (`ms0:/`).
+- **Configuração:** `prxshot.prx` (`31678 B`, commit `40bdd43`), `LedFeedback = 1`, `DebugLog = 1`, `ScreenshotFormat = PNG`, `ScreenshotName = %s/shot_%t.png`, `ScreenshotKey = 0x000101`.
+- **Resultados verificados em `D:\PSP\SCREENSHOT\` e `D:\prxshot.log`:**
+  - `ScreenshotFormat = PNG` + `%t`: **PASS** — 6 arquivos PNG válidos (`480×272` RGB8, `392045 B`, CRCs/zlib `IDAT`/`IEND` íntegros):
+    - `XMB/shot_20270101_151206.png`, `151458`, `151505`, `151518` (427–464 cores amostradas, 438–478 não-nulas)
+    - `PS9450B3D2/shot_20270101_151314.png` (98 cores amostradas, 509 não-nulas)
+    - `PSA8F0650C/shot_20270101_151427.png` (157 cores amostradas, 510 não-nulas)
+  - `DebugLog = 1`: **PASS** — `D:\prxshot.log` registrou inicialização, hooks, `gameid` (`PS9450B3D2`, `PSA8F0650C`), `Screenshot OK` e criação de `PSCM.DAT`.
+  - `LedFeedback = 1` (LED Power): **não ocorreu indicação visual no PSP Street** → registrado como débito técnico **`DEB-TEC-001`**.
+  - Achado adicional em `D:\prxshot.log`: `Failed to create ms0:/PSP/SCREENSHOT/XMB/PSCM.DAT: 80010011` (`EEXIST`) em capturas subsequentes após reinício do VSH → registrado como débito técnico **`DEB-TEC-002`**.

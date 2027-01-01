@@ -41,6 +41,8 @@ Qualquer desenvolvedor ou agente de IA que trabalhar neste projeto deve consulta
 
 | ID | Título | Severidade | Status | Arquivo |
 | :--- | :--- | :--- | :--- | :--- |
+| `DEB-TEC-001` | [Feedback visual via LED Power sem indicação no PSP Street](./debitos-tecnicos/DEB-TEC-001-led-power-sem-indicacao-psp-street.md) | **media** | `aberto` | `DEB-TEC-001-led-power-sem-indicacao-psp-street.md` |
+| `DEB-TEC-002` | [Retentativas de criação de PSCM.DAT quando o arquivo já existe (0x80010011)](./debitos-tecnicos/DEB-TEC-002-pscm-retentativa-eexist.md) | **baixa** | `aberto` | `DEB-TEC-002-pscm-retentativa-eexist.md` |
 
 ---
 

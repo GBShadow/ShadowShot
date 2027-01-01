@@ -1,6 +1,10 @@
 # Estado da tarefa
 
-- Objetivo: implementar e verificar `melhorias-v060` (LED feedback, `DebugLog`, `UNKNOWN_THID`, `%t`, PNG opcional, `ERR-002` ponta a ponta, warnings host zero e CI v7).
-- Estado: **implementação e verificação local concluídas (`PASS`)**. T1–T8 concluídas com 8 commits atômicos + 1 fix de re-verificação (`81c1b23`..`4e3477f`), **10/10 mutações mortas**, **12/12 testes + `verify_bmp.py` + `verify_png.py` com zero warnings** (host e ASan/UBSan Linux) e build PSP limpo sem símbolos indefinidos.
-- Pendências externas (requerem confirmação do usuário): `git push origin main` para rodar o CI remoto com `actions/*@v7`, validação física das novas opções no PSP Street (`LedFeedback`, `DebugLog`, `%t`, `PNG`) e eventual release `v0.6.0`.
-- Próximo passo: confirmar com o usuário se deseja fazer `git push` e/ou instalar o novo `prxshot.prx` no PSP Street.
+- Objetivo: implementar, verificar e validar fisicamente `melhorias-v060` (`DebugLog`, `LedFeedback`, `UNKNOWN_THID`, `%t`, `PNG` opcional, `ERR-002` ponta a ponta, zero warnings host e CI `actions/*@v7`).
+- Estado: **concluído com 2 débitos técnicos registrados**.
+  - Host, ASan/UBSan Linux (12/12 + `verify_bmp.py` + `verify_png.py`, zero warnings), build PSP (zero warnings, zero símbolos indefinidos), Verifier independente (`PASS`, 10/10 mutações) e CI remoto (`53178377797`, `actions/*@v7`, sem avisos Node 20) aprovados.
+  - Validação física no PSP Street (`model=8`, FW `6.60`, ARK-4): `PNG` + `%t` (6 PNGs `480×272` RGB8 válidos, `392045 B`) e `DebugLog = 1` (`D:\prxshot.log`) aprovados.
+- Débitos abertos:
+  - `DEB-TEC-001` (média): LED Power (`sceSysconCtrlLED(SCE_LED_POWER, ...)`) sem indicação visível no PSP Street.
+  - `DEB-TEC-002` (baixa): `pbp_thread` retenta criar `PSCM.DAT` existente (`0x80010011` / `EEXIST`) em capturas subsequentes no VSH.
+- Próximo passo: decidir se deseja publicar tag/release `v0.6.0` ou atacar `DEB-TEC-001` / `DEB-TEC-002` antes.

@@ -53,3 +53,14 @@ Re-verificação independente #2 (`author != verifier`, em cópia isolada removi
 - `make clean && make` (`pspdev/pspdev:latest`): **zero warnings**, **zero símbolos indefinidos** (`psp-nm -u prxshot.elf`).
 - `RESTORED_BASELINE rc=0`, repositório principal intacto e cópia temporária removida.
 - Pendente após autorização de push: run remoto do CI, teste físico das novas opções (`LedFeedback`, `DebugLog`, `%t`, `PNG`) no PSP Street e eventual tag/release `v0.6.0`.
+
+
+## Validação física no PSP Street (2027-01-01)
+
+- **Build instalado:** `prxshot.prx` (`31678 B`, commit `40bdd43`, SHA-256 `aedfffe258dab2ef...`), `LedFeedback = 1`, `DebugLog = 1`, `ScreenshotFormat = PNG`, `ScreenshotName = %s/shot_%t.png`, `ScreenshotKey = 0x000101`.
+- **CI remoto:** GitHub Actions run `53178377797` (`actions/*@v7`, Node.js 24 sem warnings de depreciação) — **PASS** (`test` 8s + `build` 18s).
+- **Hardware (`D:\PSP\SCREENSHOT\` + `D:\prxshot.log`):**
+  - `ScreenshotFormat = PNG` e `%t` (**V060-09, V060-15**): **PASS** — 6 PNGs `480×272` RGB8 (`392045 B`) validados (assinatura, `IHDR`, CRCs, `zlib.decompress`, `IEND` e amostragem de pixels): 4 em `XMB/`, 1 em `PS9450B3D2/` e 1 em `PSA8F0650C/`.
+  - `DebugLog = 1` (**V060-05**): **PASS** — `D:\prxshot.log` gravado corretamente com todos os eventos de inicialização, captura e `PSCM.DAT`.
+  - `LedFeedback = 1` (**V060-01**): **sem indicação visual no LED Power no PSP Street (`model=8`)** — aberto como débito técnico **`DEB-TEC-001`** (`docs/debitos-tecnicos/DEB-TEC-001-led-power-sem-indicacao-psp-street.md`).
+  - Achado extra no log: `Failed to create ms0:/PSP/SCREENSHOT/XMB/PSCM.DAT: 80010011` (`EEXIST`) — aberto como débito técnico **`DEB-TEC-002`** (`docs/debitos-tecnicos/DEB-TEC-002-pscm-retentativa-eexist.md`).
