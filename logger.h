@@ -24,23 +24,11 @@
 #include <stdio.h>
 
 #define LOGFILE "ms0:/prxshot.log"
+extern int debug_log_enabled;
 int kwrite(const char *path, const void *buffer, int buflen);
 int klog_error(const char *basedir, const void *buffer, int buflen);
+void klog_debug(const char *basedir, const char *format, ...);
 
-#ifndef KPRINTF_ENABLED
-
-#define kprintf(format, ...)
-//#define kprintf(format, ...) printf(format, ## __VA_ARGS__)
-
-#else
-
-extern char buffer_log[256];
-
-#define kprintf(format, ...) { \
-    sprintf(buffer_log, format, ## __VA_ARGS__); \
-    klog_error("ms0:", buffer_log, (int)strlen(buffer_log)); \
-}
-
-#endif
+#define kprintf(...) klog_debug("ms0:", __VA_ARGS__)
 
 #endif /* LOGGER_H_ */

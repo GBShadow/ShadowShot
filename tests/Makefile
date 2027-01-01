@@ -53,9 +53,9 @@ $(BUILD_DIR)/test_loop: tests/test_loop.c tests/extract_capture.py main.c
 	$(PYTHON) tests/extract_capture.py
 	$(CC) $(CFLAGS) tests/test_loop.c -o $(BUILD_DIR)/test_loop
 
-$(BUILD_DIR)/test_pbp_integration: tests/test_pbp_integration.c pbp.c sfo.c
+$(BUILD_DIR)/test_pbp_integration: tests/test_pbp_integration.c pbp.c sfo.c logger.c
 	$(PYTHON) -c "import os; os.makedirs('$(BUILD_DIR)', exist_ok=True)"
-	$(CC) $(CFLAGS) tests/test_pbp_integration.c pbp.c sfo.c -o $(BUILD_DIR)/test_pbp_integration
+	$(CC) $(CFLAGS) tests/test_pbp_integration.c pbp.c sfo.c logger.c -o $(BUILD_DIR)/test_pbp_integration
 
 $(BUILD_DIR)/test_logger: tests/test_logger.c logger.c logger.h
 	$(PYTHON) -c "import os; os.makedirs('$(BUILD_DIR)', exist_ok=True)"
@@ -65,9 +65,9 @@ $(BUILD_DIR)/test_minini: tests/test_minini.c minIni.c minIni.h minGlue.h
 	$(PYTHON) -c "import os; os.makedirs('$(BUILD_DIR)', exist_ok=True)"
 	$(CC) $(CFLAGS) -DNDEBUG -DINI_READONLY -DINI_FILETYPE=SceUID -DPORTABLE_STRNICMP -DINI_NOFLOAT tests/test_minini.c minIni.c -o $(BUILD_DIR)/test_minini
 
-$(BUILD_DIR)/test_sha1_gameid: tests/test_sha1_gameid.c pbp.c sfo.c
+$(BUILD_DIR)/test_sha1_gameid: tests/test_sha1_gameid.c pbp.c sfo.c logger.c
 	$(PYTHON) -c "import os; os.makedirs('$(BUILD_DIR)', exist_ok=True)"
-	$(CC) $(CFLAGS) tests/test_sha1_gameid.c pbp.c sfo.c -o $(BUILD_DIR)/test_sha1_gameid
+	$(CC) $(CFLAGS) tests/test_sha1_gameid.c pbp.c sfo.c logger.c -o $(BUILD_DIR)/test_sha1_gameid
 
 sanitize:
 	$(MAKE) -f tests/Makefile BUILD_DIR=tests/build-sanitize CFLAGS="$(CFLAGS) -fsanitize=address,undefined -fno-omit-frame-pointer" test
