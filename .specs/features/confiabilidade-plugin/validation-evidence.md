@@ -20,3 +20,9 @@
   - `PSA8F0650C` (Homebrew — `ShadowGBA`): `pic_0000.bmp` (`480×272×24`, 391734 B, 198 cores amostradas, 858 não-nulas) + `PSCM.DAT` válido (13631 B, `ICON0.PNG` válido, `sfo_pairs=3`, `TITLE='ShadowGBA\0'`). ID idêntico ao calculado no host com os bytes pós-SFO.
   - Log: nenhum `D:\prxshot.log` criado.
 - **Lacunas não evidenciadas em disco:** nenhum diretório `XMB` (VSH) em `D:\PSP\SCREENSHOT\` ou `D:\PICTURE\`; `s9xTYLcm_mod` não foi capturado (validado no host em `ERR-002`); ensaios de `ScreenshotName` inválido e falha de armazenamento no PSP não executados fisicamente.
+
+### Segunda passada no PSP (VSH `XMB` e `s9xTYLcm_mod`)
+
+- `XMB` (VSH): `pic_0000.bmp` (`480×272×24`, 391734 B, 914 cores únicas amostradas, 985 não-nulas) + `PSCM.DAT` válido (13589 B, `default_icon0.png` 13313 B, `sfo_pairs=3`, `TITLE='XMB\0'`).
+- `PSB0AF616E` (Homebrew — `s9xTYLcm_mod`): `pic_0000.bmp` (`480×272×24`, 391734 B, 37 cores únicas amostradas, 110 não-nulas) + `PSCM.DAT` válido (10910 B, `ICON0.PNG` válido 10634 B, `sfo_pairs=3`, `TITLE='Snes9xTYLcm Mod 180404\0'` com `value_size=23` ajustado de 22 conforme `ERR-002`). ID idêntico ao previsto no host.
+- Total verificado em `D:\PSP\SCREENSHOT\`: **8 BMPs válidos + 5 `PSCM.DAT` válidos**, nenhum `D:\prxshot.log`. Ensaios de `ScreenshotName` inválido e falha forçada de armazenamento permanecem cobertos apenas pela suíte host.
