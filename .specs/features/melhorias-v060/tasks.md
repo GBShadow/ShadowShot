@@ -148,6 +148,7 @@ T7 -> T8
 ### Phase 3: Regressão, higiene e CI (P2)
 
 ### T7: Cobrir regressão `ERR-002` em `write_pbp` e limpar warnings host 64-bit
+**Status**: Concluída (gate Full aprovado: 12/12 + `verify_bmp.py` + `verify_png.py` com **zero warnings** em `-Wall -Wextra` e ASan/UBSan).
 **What**: Adicionar em `tests/test_pbp_integration.c` o fluxo `write_pbp` completo a partir de PBP sintético com `TITLE` sem `\0` em `value_size` (confirmando `value_size + 1` NUL-terminado no `PSCM.DAT`) e limpar `-Wpointer-to-int-cast` / `-Wunused-parameter` nos snippets gerados por `tests/extract_capture.py`.
 **Where**: `tests/test_pbp_integration.c`
 **Depends on**: T6

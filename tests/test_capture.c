@@ -1,4 +1,5 @@
 #include <stdio.h>
+#include <stdint.h>
 
 typedef int SceUID;
 #define BMP_SIZE 391734

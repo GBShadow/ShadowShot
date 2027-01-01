@@ -149,6 +149,31 @@ int main(void) {
         ok &= generate_gameid("ms0:/source.pbp", id, sizeof(id)) == 128 &&
             strcmp(id, "PS00000012") == 0 && !digest_mismatch;
     }
+    {
+        /* V060-11: ERR-002 end-to-end via write_pbp (TITLE without NUL inside value_size) */
+        struct sfo *h = (struct sfo *)source_sfo;
+        struct sfo_index *entry = (struct sfo_index *)(source_sfo + sizeof(*h));
+        struct sfo out_sfo;
+        struct sfo_index out_title;
+        memset(source_sfo, 0, sizeof(source_sfo));
+        memcpy(h->id, "\0PSF", 4); h->pair_count = 1;
+        h->key_offset = sizeof(*h) + sizeof(*entry); h->value_offset = 44;
+        entry->data_type = 2; entry->value_size = 12; entry->value_size_with_padding = 128;
+        memcpy(source_sfo + h->key_offset, "TITLE", 6);
+        memcpy(source_sfo + 44, "ARK-4 Loader", 12);
+        sfo_len = 44 + 128;
+        p.icon0_offset = 40 + sfo_len; p.icon1_offset = p.icon0_offset + 4;
+        p.pic0_offset = p.pic1_offset = p.icon1_offset;
+        p.snd0_offset = p.psp_offset = p.psar_offset = p.pic1_offset;
+        memcpy(source_pbp, &p, sizeof(p)); memcpy(source_pbp + 40, source_sfo, sfo_len);
+        memcpy(source_pbp + p.icon0_offset, "\1\2\3\4", 4); pbp_len = p.psar_offset;
+        api = 2; pic1_enabled = 0; exists = result_len = 0; fail_remove = fail_pbp_read = fail_pic1_read = fail_sfo_read = 0;
+        ok &= write_pbp("ms0:/shots", "ms0:/source.pbp", "ms0:/plugin/prxshot.prx") == 0 && exists;
+        memcpy(&out_sfo, result + sizeof(struct pbp), sizeof(out_sfo));
+        memcpy(&out_title, result + sizeof(struct pbp) + sizeof(struct sfo), sizeof(out_title));
+        ok &= out_title.value_size == 13 &&
+            memcmp(result + sizeof(struct pbp) + out_sfo.value_offset + out_title.data_offset, "ARK-4 Loader\0", 13) == 0;
+    }
     if (!ok) { fputs("PBP integration failed\n", stderr); return 1; }
-    puts("PBP integration: VSH, UMD, homebrew, PIC1, failures, read_gameid and ID input passed"); return 0;
+    puts("PBP integration: VSH, UMD, homebrew, PIC1, ERR-002, failures, read_gameid and ID input passed"); return 0;
 }
