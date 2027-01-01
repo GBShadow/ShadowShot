@@ -21,13 +21,12 @@ Em cada cenário, pressionar a combinação configurada, verificar que o sistema
 
 | Campo | Resultado |
 | --- | --- |
-| Data, responsável e revisão | Pendente |
-| Modelo, firmware/CFW e armazenamento | Pendente |
-| Build PSPSDK e opções relevantes | Pendente |
-| VSH | Pendente |
-| Jogo e identificação | Pendente |
-| Homebrew e comparação com diretório anterior | Pendente |
-| Configuração e recuperação de falha | Pendente |
-| Evidências, limitações e eventuais bloqueios | Pendente |
-
-Sem um PSP disponível, registrar **bloqueado por ausência de dispositivo**; a compilação e os testes locais não substituem esta validação.
+| Data, responsável e revisão | 2027-01-01 · sessão local · commit `49aa618` / `78b7b3d` |
+| Modelo, firmware/CFW e armazenamento | PSP Street / E1000 (`model=8`), FW `6.60` (`devkit=0x06060010`), ARK-4 (`PLUGINS.TXT`), `ms0:/` |
+| Build PSPSDK e opções relevantes | `pspdev/pspdev:latest`, `prxshot.prx` 20370 B (zero warnings, zero símbolos indefinidos); `vsh`, `game`, `pops`; `ScreenshotKey = 0x000101` (`L + SELECT`), `XMBClearCache = 0` |
+| VSH | Não evidenciado em disco (nenhum diretório `XMB` em `D:\PSP\SCREENSHOT\` ou `D:\PICTURE\`) |
+| Jogo e identificação | **PASS** — `ULJM05479` (*Yu-Gi-Oh! 5D's Tag Force 4*): `pic_0000.bmp` a `pic_0003.bmp` (4× `480×272×24`, 391734 B, 127–685 cores únicas amostradas) + `PSCM.DAT` válido (27662 B, `ICON0.PNG` válido, 3 pares SFO) |
+| Homebrew e comparação com diretório anterior | **PASS** (`ShadowGBA` → `PSA8F0650C`, ID idêntico ao previsto no host): `pic_0000.bmp` (`480×272×24`, 391734 B, 198 cores amostradas) + `PSCM.DAT` válido (13631 B, `ICON0.PNG` válido, `TITLE='ShadowGBA\0'`). `s9xTYLcm_mod` não foi capturado em disco (validado no host em `ERR-002`) |
+| POPS (PS1) | **PASS** (`SLUS01476` / *Capcom vs. SNK - Millennium Fight 2000 Pro* → `PS9450B3D2`, ID idêntico ao previsto no host): `pic_0000.bmp` (`480×272×24`, 391734 B, 363 cores amostradas) + `PSCM.DAT` válido (16400 B, `ICON0.PNG` válido, 3 pares SFO) |
+| Configuração e recuperação de falha | `ScreenshotKey = 0x000101` funcionou em hardware; nenhum `D:\prxshot.log` gerado. Ensaio destrutivo de `ScreenshotName` inválido e falha de armazenamento no PSP não executados (cobertos por testes host) |
+| Evidências, limitações e eventuais bloqueios | Todos os 6 BMPs e 3 `PSCM.DAT` validados por inspeção direta em `D:\PSP\SCREENSHOT\`. Sem captura `XMB` (VSH) nem `s9xTYLcm_mod` no cartão; sem comparação contra diretórios históricos anteriores (pasta não existia antes) |

@@ -8,3 +8,15 @@
 - PSP físico: bloqueado por ausência de dispositivo conectado nesta sessão. O roteiro está em `docs/roteiro-validacao-psp.md`.
 - Identificação de homebrew: `sfo.c` preserva até `sizeof(struct sfo)` (20) bytes após o SFO quando presentes no arquivo e zera o restante; `tests/test_sha1_gameid.c` confirma SHA-1 real e endianness little-endian de `*(u32 *)digest` contra `hashlib.sha1` (`PS0CB325C3`, `PS3C9C4ABF`). Comparação com PBPs/diretórios históricos reais e PSP físico continua pendente; bytes historicamente não inicializados não são recuperáveis.
 - Registro de falhas: `klog_error` valida ponteiros/tamanho, faz fallback entre `ms0:` e `ef0:`, trata escrita curta e falha de `sceIoClose`; `kprintf` (quando `KPRINTF_ENABLED`) usa fallback via `klog_error`; `main.c` agenda retentativas (`PENDING_BMP_LOG` / `PENDING_PBP_LOG`) a cada 50 ticks. Se ambos os destinos permanecerem indisponíveis, não há registro persistente nem sinalização visível ao usuário.
+
+
+## Validação física no PSP (2027-01-01)
+
+- **Dispositivo:** PSP Street / E1000 (`model=8`), firmware `6.60` (`devkit=0x06060010`), ARK-4 (`D:\SEPLUGINS\PLUGINS.TXT`), `ms0:/`, `category_lite.prx` ativo no VSH.
+- **Instalação:** `D:\SEPLUGINS\prxshot\` (`prxshot.prx` 20370 B com `49aa618` / `ERR-002`, `xmb.sfo`, `default_icon0.png`, `prxshot.ini` com `ScreenshotKey = 0x000101` e `XMBClearCache = 0`), ativado em `vsh`, `game` e `pops` (backup em `D:\SEPLUGINS\PLUGINS.TXT.bak`).
+- **Resultados verificados em `D:\PSP\SCREENSHOT\`:**
+  - `ULJM05479` (ISO — *Yu-Gi-Oh! 5D's Tag Force 4*): `pic_0000.bmp` a `pic_0003.bmp` (4× `480×272×24`, 391734 B, 127–685 cores únicas amostradas, 828–994 amostras não-nulas) + `PSCM.DAT` válido (27662 B, `ICON0.PNG` válido, `sfo_pairs=3`).
+  - `PS9450B3D2` (POPS — `SLUS01476` / *Capcom vs. SNK - Millennium Fight 2000 Pro*): `pic_0000.bmp` (`480×272×24`, 391734 B, 363 cores amostradas, 916 não-nulas) + `PSCM.DAT` válido (16400 B, `ICON0.PNG` válido, `sfo_pairs=3`, `TITLE='Capcom vs. SNK - Millennium Fight 2000 Pro\0'`). ID idêntico ao calculado no host.
+  - `PSA8F0650C` (Homebrew — `ShadowGBA`): `pic_0000.bmp` (`480×272×24`, 391734 B, 198 cores amostradas, 858 não-nulas) + `PSCM.DAT` válido (13631 B, `ICON0.PNG` válido, `sfo_pairs=3`, `TITLE='ShadowGBA\0'`). ID idêntico ao calculado no host com os bytes pós-SFO.
+  - Log: nenhum `D:\prxshot.log` criado.
+- **Lacunas não evidenciadas em disco:** nenhum diretório `XMB` (VSH) em `D:\PSP\SCREENSHOT\` ou `D:\PICTURE\`; `s9xTYLcm_mod` não foi capturado (validado no host em `ERR-002`); ensaios de `ScreenshotName` inválido e falha de armazenamento no PSP não executados fisicamente.

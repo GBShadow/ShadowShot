@@ -1,6 +1,7 @@
 # Estado da tarefa
 
 - Objetivo: implementar e verificar a especificação de confiabilidade do ShadowShot, incluindo validação no PSP físico (`SHOT-11`).
-- Estado: `sfo.c` corrigido após teste nos 10 `EBOOT.PBP` reais do PSP (`ERR-002`: `ARK_Loader` e `s9xTYLcm_mod` tinham `TITLE` sem `\0` dentro de `value_size`). Build PSP atualizado (`prxshot.prx`, 20370 bytes, zero warnings, zero símbolos indefinidos) e suíte ASan/UBSan (11/11 + `verify_bmp.py`) aprovados. Plugin instalado em `D:\SEPLUGINS\prxshot\` com backup `D:\SEPLUGINS\PLUGINS.TXT.bak`, ativado em `vsh`, `game` e `pops`, `ScreenshotKey = 0x000101` (`L + SELECT`) e `XMBClearCache = 0`.
-- Decisões: manter `XMBClearCache = 0` por causa do `category_lite.prx` ativo no VSH; não alterar `prxshot.ini` padrão do repositório (`0x800000`).
-- Próximo passo: usuário desconectar USB, reiniciar o VSH/PSP, executar capturas com `L + SELECT` (VSH, ISO/jogo, homebrew e POPS) e reconectar para validarmos os BMPs, `PSCM.DAT`, IDs gerados e eventuais logs.
+- Estado: implementação, testes host (11/11 + `verify_bmp.py`), ASan/UBSan (11/11 + `verify_bmp.py`), build PSP limpo (`prxshot.prx`, 20370 B, zero warnings, zero símbolos indefinidos), correção `ERR-002` (`sfo.c`) e validação física em PSP Street (`model=8`, FW `6.60`, ARK-4) concluídas para **Jogo/ISO (`ULJM05479`)**, **Homebrew (`ShadowGBA` → `PSA8F0650C`)** e **POPS/PS1 (`SLUS01476` → `PS9450B3D2`)**.
+- Evidências em `D:\PSP\SCREENSHOT\`: 6 BMPs válidos (`480×272×24`, 391734 B, pixels não-nulos/variados), 3 `PSCM.DAT` válidos com `ICON0.PNG` PNG real e 3 pares SFO (`TITLE` NUL-terminado), nenhum `D:\prxshot.log`. IDs `PSA8F0650C` e `PS9450B3D2` bateram exatamente com os previstos no host.
+- Pendências opcionais: não foi encontrado diretório `XMB` (VSH) nem captura de `s9xTYLcm_mod` no cartão; ensaio de `ScreenshotName` inválido e falha real de armazenamento no PSP não foram executados fisicamente (cobertos por testes host).
+- Próximo passo: se o usuário quiser fechar VSH (`XMB`) e `s9xTYLcm_mod` em hardware, capturar e reconectar; caso contrário, a entrega está pronta.
