@@ -1,7 +1,6 @@
 # Estado da tarefa
 
-- Objetivo: implementar e verificar a especificação de confiabilidade do ShadowShot.
-- Estado: todo o escopo possível sem PSP físico está concluído (T1 a T12 automatizável, CI expandido, inspeção binária ELF/PRX, `minIni` real, SHA-1 real, validador BMP independente, `.gitignore` e `docs/CODE-STRUCTURE.md`). Apenas `SHOT-11` (hardware PSP físico) permanece bloqueado por ausência de dispositivo.
-- Decisões: confiabilidade primeiro; testes locais em C com stubs, build PSPSDK e roteiro manual no PSP confirmados pelo usuário. Preservar BMP e organização. Manter `pbp_thread_id` quando `sceKernelReferThreadStatus` falha para evitar concorrência sobre `PSCM.DAT`.
-- Limites: sem `ms0:` e `ef0:` graváveis, a falha de remoção não tem registro persistente nem sinalização visível (retentativa periódica a cada 50 ticks no loop principal). Em escrita parcial seguida de retry, `O_APPEND` pode reanexar a mensagem completa após o fragmento. Identificadores antigos podiam depender de memória não inicializada além dos 20 bytes pós-SFO e não são integralmente reconstruíveis; validação com PBPs históricos reais depende de arquivos locais ou PSP físico.
-- Próximo passo: executar o roteiro `docs/roteiro-validacao-psp.md` quando houver um PSP físico disponível (ou validar PBPs de homebrew reais localmente, se fornecidos).
+- Objetivo: implementar e verificar a especificação de confiabilidade do ShadowShot, incluindo validação no PSP físico (`SHOT-11`).
+- Estado: `sfo.c` corrigido após teste nos 10 `EBOOT.PBP` reais do PSP (`ERR-002`: `ARK_Loader` e `s9xTYLcm_mod` tinham `TITLE` sem `\0` dentro de `value_size`). Build PSP atualizado (`prxshot.prx`, 20370 bytes, zero warnings, zero símbolos indefinidos) e suíte ASan/UBSan (11/11 + `verify_bmp.py`) aprovados. Plugin instalado em `D:\SEPLUGINS\prxshot\` com backup `D:\SEPLUGINS\PLUGINS.TXT.bak`, ativado em `vsh`, `game` e `pops`, `ScreenshotKey = 0x000101` (`L + SELECT`) e `XMBClearCache = 0`.
+- Decisões: manter `XMBClearCache = 0` por causa do `category_lite.prx` ativo no VSH; não alterar `prxshot.ini` padrão do repositório (`0x800000`).
+- Próximo passo: usuário desconectar USB, reiniciar o VSH/PSP, executar capturas com `L + SELECT` (VSH, ISO/jogo, homebrew e POPS) e reconectar para validarmos os BMPs, `PSCM.DAT`, IDs gerados e eventuais logs.

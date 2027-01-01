@@ -33,6 +33,7 @@ Qualquer desenvolvedor ou agente de IA que trabalhar neste projeto deve consulta
 | ID | Sintoma / Título | Data | Arquivo |
 | :--- | :--- | :--- | :--- |
 | `ERR-001` | [Conflito de tipos em sceKernelQuerySystemCall](./erros/ERR-001-conflito-pspsdk.md) | 2026-12-30 | `ERR-001-conflito-pspsdk.md` |
+| `ERR-002` | [TITLE sem terminador nulo dentro de value_size em homebrews reais](./erros/ERR-002-sfo-title-sem-nulo-em-value-size.md) | 2027-01-01 | `ERR-002-sfo-title-sem-nulo-em-value-size.md` |
 
 ---
 
