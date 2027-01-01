@@ -1,7 +1,6 @@
 # Estado da tarefa
 
-- Objetivo: implementar e verificar a especificação de confiabilidade do ShadowShot, incluindo validação no PSP físico (`SHOT-11`).
-- Estado: **concluído**. T1 a T12 concluídas, `ERR-002` corrigido e validado em hardware real, suíte host (11/11 + `verify_bmp.py`), ASan/UBSan (11/11 + `verify_bmp.py`), build PSP limpo (`prxshot.prx`, 20370 B, zero warnings, zero símbolos indefinidos), CI atualizado e validação física no PSP Street (`model=8`, FW `6.60`, ARK-4) aprovada em todos os 5 modos: `XMB` (VSH), `ULJM05479` (ISO), `PS9450B3D2` (POPS/PS1), `PSA8F0650C` (`ShadowGBA`, bytes pós-SFO) e `PSB0AF616E` (`s9xTYLcm_mod`, `ERR-002` `value_size` 22→23).
-- Evidências em `D:\PSP\SCREENSHOT\`: 9 BMPs válidos (`480×272×24`, 391734 B, incluindo fallback `XMB/pic_0001.bmp` para `ScreenshotName = %s/invalido_%x_%04d.bmp`), 5 `PSCM.DAT` válidos com `ICON0.PNG` real e 3 pares SFO NUL-terminados, nenhum `D:\prxshot.log`. Todos os IDs reais bateram exatamente com os previstos no host. `prxshot.ini` restaurado e capturas de teste/`PLUGINS.TXT.bak` removidos após inspeção.
-- Limites conhecidos: ensaio de falha forçada de armazenamento foi coberto apenas na suíte host (não executado destrutivamente no cartão do usuário); sem diretórios históricos anteriores no cartão para comparação legada.
-- Próximo passo: nenhum obrigatório. Release `v0.5.0` publicada no GitHub.
+- Objetivo: implementar e verificar `melhorias-v060` (LED feedback, `DebugLog`, `UNKNOWN_THID`, `%t`, PNG opcional, `ERR-002` ponta a ponta, warnings host zero e CI v7).
+- Estado: **implementação e verificação local concluídas (`PASS`)**. T1–T8 concluídas com 8 commits atômicos + 1 fix de re-verificação (`81c1b23`..`4e3477f`), **10/10 mutações mortas**, **12/12 testes + `verify_bmp.py` + `verify_png.py` com zero warnings** (host e ASan/UBSan Linux) e build PSP limpo sem símbolos indefinidos.
+- Pendências externas (requerem confirmação do usuário): `git push origin main` para rodar o CI remoto com `actions/*@v7`, validação física das novas opções no PSP Street (`LedFeedback`, `DebugLog`, `%t`, `PNG`) e eventual release `v0.6.0`.
+- Próximo passo: confirmar com o usuário se deseja fazer `git push` e/ou instalar o novo `prxshot.prx` no PSP Street.
