@@ -7,7 +7,7 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Run host test suite
         run: make -f tests/Makefile PYTHON=python3 test
       - name: Run host tests with ASan and UBSan
@@ -18,12 +18,12 @@ jobs:
     runs-on: ubuntu-latest
     container: pspdev/pspdev:latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Build plugin
         run: make
       - name: Verify no undefined symbols in ELF
         run: test -z "$(psp-nm -u prxshot.elf)"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: prxshot
           path: prxshot.prx

@@ -162,6 +162,7 @@ T7 -> T8
 **Gate**: Full
 
 ### T8: Atualizar CI (Node.js 24) e validar entrega completa
+**Status**: Concluída (actions atualizadas para `v7`; `prxshot.elf` `text=21253 / data=12 / bss=716`, pior caminho de stack ~1712 B < 4096 B, zero símbolos indefinidos).
 **What**: Verificar e atualizar versões de `actions/checkout` e `actions/upload-artifact` em `.github/workflows/build.yml` (ou documentar se ainda não houver release Node 24 nativa) e garantir execução de `test_png`, `verify_png.py`, `test`, `sanitize`, `sync_docs.py --check` e `build`.
 **Where**: `.github/workflows/build.yml`
 **Depends on**: T7
