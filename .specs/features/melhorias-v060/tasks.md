@@ -116,6 +116,7 @@ T7 -> T8
 **Gate**: Quick
 
 ### T5: Implementar encoder PNG em streaming em `png.c`
+**Status**: Concluída (gate Full aprovado: `PNG: 9 scenarios passed`, `verify_png.py`, ASan/UBSan 12/12 + `png.o` PSPSDK zero warnings).
 **What**: Criar `png.c` (e `png.h`) com CRC-32 IEEE, Adler-32, stored DEFLATE em streaming (blocos ≤ 65535 B), escrita exclusiva e limpeza transacional (`-1`/`-2`), mais `tests/test_png.c` e `tests/verify_png.py`.
 **Where**: `png.c`
 **Depends on**: T4

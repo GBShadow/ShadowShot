@@ -5,7 +5,7 @@ BUILD_DIR = tests/build
 EXE = $(BUILD_DIR)/test_bitmap
 
 .PHONY: test sanitize clean
-test: $(EXE) $(BUILD_DIR)/test_capture $(BUILD_DIR)/test_filename $(BUILD_DIR)/test_pbp_header $(BUILD_DIR)/test_sfo $(BUILD_DIR)/test_pbp_write $(BUILD_DIR)/test_loop $(BUILD_DIR)/test_pbp_integration $(BUILD_DIR)/test_logger $(BUILD_DIR)/test_minini $(BUILD_DIR)/test_sha1_gameid
+test: $(EXE) $(BUILD_DIR)/test_capture $(BUILD_DIR)/test_filename $(BUILD_DIR)/test_pbp_header $(BUILD_DIR)/test_sfo $(BUILD_DIR)/test_pbp_write $(BUILD_DIR)/test_loop $(BUILD_DIR)/test_pbp_integration $(BUILD_DIR)/test_logger $(BUILD_DIR)/test_minini $(BUILD_DIR)/test_sha1_gameid $(BUILD_DIR)/test_png
 	$(EXE) $(TEST_ARGS)
 	$(EXE) --dump $(BUILD_DIR)/sample_8888.bmp
 	$(PYTHON) tests/verify_bmp.py $(BUILD_DIR)/sample_8888.bmp
@@ -19,6 +19,9 @@ test: $(EXE) $(BUILD_DIR)/test_capture $(BUILD_DIR)/test_filename $(BUILD_DIR)/t
 	$(BUILD_DIR)/test_logger
 	$(BUILD_DIR)/test_minini
 	$(BUILD_DIR)/test_sha1_gameid
+	$(BUILD_DIR)/test_png
+	$(BUILD_DIR)/test_png --dump $(BUILD_DIR)/sample_8888.png
+	$(PYTHON) tests/verify_png.py $(BUILD_DIR)/sample_8888.png
 
 $(EXE): tests/test_bitmap.c bitmap.c bitmap.h tests/include/pspkernel.h tests/include/pspdisplay.h
 	$(PYTHON) -c "import os; os.makedirs('$(BUILD_DIR)', exist_ok=True)"
@@ -68,6 +71,10 @@ $(BUILD_DIR)/test_minini: tests/test_minini.c minIni.c minIni.h minGlue.h
 $(BUILD_DIR)/test_sha1_gameid: tests/test_sha1_gameid.c pbp.c sfo.c logger.c
 	$(PYTHON) -c "import os; os.makedirs('$(BUILD_DIR)', exist_ok=True)"
 	$(CC) $(CFLAGS) tests/test_sha1_gameid.c pbp.c sfo.c logger.c -o $(BUILD_DIR)/test_sha1_gameid
+
+$(BUILD_DIR)/test_png: tests/test_png.c png.c png.h bitmap.c bitmap.h
+	$(PYTHON) -c "import os; os.makedirs('$(BUILD_DIR)', exist_ok=True)"
+	$(CC) $(CFLAGS) tests/test_png.c png.c bitmap.c -o $(BUILD_DIR)/test_png
 
 sanitize:
 	$(MAKE) -f tests/Makefile BUILD_DIR=tests/build-sanitize CFLAGS="$(CFLAGS) -fsanitize=address,undefined -fno-omit-frame-pointer" test
