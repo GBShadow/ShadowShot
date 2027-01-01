@@ -171,8 +171,8 @@ Após a `v0.5.0`, o ShadowShot está confiável e validado no PSP Street (`model
 | V060-06 | P1: Diagnóstico em runtime | Phase 1 (T1) | Verified |
 | V060-07 | P1: Recuperação de thread | Phase 1 (T2) | Verified |
 | V060-08 | P1: Recuperação de thread | Phase 1 (T2) | Verified |
-| V060-09 | P2: Timestamp em ScreenshotName | - | Pending |
-| V060-10 | P2: Timestamp em ScreenshotName | - | Pending |
+| V060-09 | P2: Timestamp em ScreenshotName | Phase 2 (T3) | Verified |
+| V060-10 | P2: Timestamp em ScreenshotName | Phase 2 (T3) | Verified |
 | V060-11 | P2: Regressão ERR-002, warnings e CI | - | Pending |
 | V060-12 | P2: Regressão ERR-002, warnings e CI | - | Pending |
 | V060-13 | P2: Regressão ERR-002, warnings e CI | - | Pending |

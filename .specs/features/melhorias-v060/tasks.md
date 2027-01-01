@@ -88,6 +88,7 @@ T7 -> T8
 ### Phase 2: Timestamp e PNG (P2/P3)
 
 ### T3: Suportar placeholder `%t` em `ScreenshotName` e linkar `-lpsprtc_driver`
+**Status**: Concluída (gate Build aprovado: `filename: 14 scenarios passed` + `prxshot.prx` sem símbolos indefinidos com `-lpsprtc_driver`).
 **What**: Atualizar `valid_picture_format` e `update_filename` em `main.c` para `%t` (`AAAAMMDD_HHMMSS` via `sceRtcGetCurrentClockLocalTime`), rejeitar `%t` duplicado/inválido e recair no padrão em erro de RTC, overflow ou colisão no mesmo segundo, com testes em `tests/test_filename.c` e atualização de `-lpsprtc_driver` no `Makefile`.
 **Where**: `main.c`
 **Depends on**: T2

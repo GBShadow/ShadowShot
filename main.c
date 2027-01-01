@@ -25,6 +25,7 @@
 #include <pspinit.h>
 #include <pspsyscon.h>
 #include <pspkerror.h>
+#include <psprtc.h>
 
 #include <stdio.h>
 #include <string.h>
@@ -111,20 +112,26 @@ int take_shot(const char *path) {
 
 static int valid_picture_format(const char *format) {
     const char *p;
-    int numbers = 0;
+    int numbers = 0, timestamps = 0;
     if (strncmp(format, "%s/", 3) != 0) return 0;
     p = format + 3;
     while (*p) {
         if (*p == '%') {
-            if (numbers || strncmp(p, "%04d", 4) != 0) return 0;
-            numbers = 1;
-            p += 4;
+            if (!numbers && strncmp(p, "%04d", 4) == 0) {
+                numbers = 1;
+                p += 4;
+            } else if (!timestamps && strncmp(p, "%t", 2) == 0) {
+                timestamps = 1;
+                p += 2;
+            } else {
+                return 0;
+            }
         } else {
             if (*p == '/' || *p == '\\' || (unsigned char)*p < 32) return 0;
             p++;
         }
     }
-    return numbers && p - format >= 4 && strcmp(p - 4, ".bmp") == 0;
+    return (numbers || timestamps) && p - format >= 4 && strcmp(p - 4, ".bmp") == 0;
 }
 
 static void validate_picture_setting(int length) {
@@ -132,26 +139,79 @@ static void validate_picture_setting(int length) {
         strcpy(picture, "%s/pic_%04d.bmp");
 }
 
+static int format_timestamp(char *out, int capacity) {
+    ScePspDateTime dt;
+    if (sceRtcGetCurrentClockLocalTime(&dt) < 0) return -1;
+    int len = snprintf(out, (size_t)capacity, "%04u%02u%02u_%02u%02u%02u",
+        (unsigned int)dt.year, (unsigned int)dt.month, (unsigned int)dt.day,
+        (unsigned int)dt.hour, (unsigned int)dt.minute, (unsigned int)dt.second);
+    return (len > 0 && len < capacity) ? len : -1;
+}
+
+static int render_picture_path(char *out, int capacity, const char *format, const char *basedir, int id, const char *timestamp) {
+    const char *p = format;
+    int pos = 0;
+    while (*p) {
+        if (strncmp(p, "%s", 2) == 0) {
+            int n = snprintf(out + pos, (size_t)(capacity - pos), "%s", basedir);
+            if (n < 0 || pos + n >= capacity) return -1;
+            pos += n; p += 2;
+        } else if (strncmp(p, "%t", 2) == 0) {
+            int n = snprintf(out + pos, (size_t)(capacity - pos), "%s", timestamp);
+            if (n < 0 || pos + n >= capacity) return -1;
+            pos += n; p += 2;
+        } else if (strncmp(p, "%04d", 4) == 0) {
+            int n = snprintf(out + pos, (size_t)(capacity - pos), "%04d", id);
+            if (n < 0 || pos + n >= capacity) return -1;
+            pos += n; p += 4;
+        } else {
+            if (pos + 1 >= capacity) return -1;
+            out[pos++] = *p++;
+        }
+    }
+    out[pos] = 0;
+    return pos;
+}
+
 int update_filename(const char *basedir, char *filename) {
-	int end = last_id;
-	const char *format = valid_picture_format(picture) ? picture : "%s/pic_%04d.bmp";
-	do {
-		int len = snprintf(filename, sizeof(screenshot_filename), format, basedir, last_id);
-		if (len < 0 || len >= (int)sizeof(screenshot_filename)) {
-			format = "%s/pic_%04d.bmp";
-			len = snprintf(filename, sizeof(screenshot_filename), format, basedir, last_id);
-			if (len < 0 || len >= (int)sizeof(screenshot_filename)) return -1;
-		}
-		last_id++;
-		if(last_id == MAX_IMAGES)
-			last_id = 0;
-		SceUID fd = sceIoOpen(filename, PSP_O_RDONLY, 0777);
-		if(fd < 0) {
-			return last_id;
-		}
-		sceIoClose(fd);
-	} while(end != last_id);
-	return -1;
+    int end = last_id;
+    const char *format = valid_picture_format(picture) ? picture : "%s/pic_%04d.bmp";
+    char timestamp[20] = {0};
+    int has_ts = strstr(format, "%t") != NULL;
+    int has_num = strstr(format, "%04d") != NULL;
+    if (has_ts && format_timestamp(timestamp, sizeof(timestamp)) < 0) {
+        format = "%s/pic_%04d.bmp";
+        has_ts = 0;
+        has_num = 1;
+    }
+    if (has_ts && !has_num) {
+        if (render_picture_path(filename, sizeof(screenshot_filename), format, basedir, last_id, timestamp) >= 0) {
+            SceUID fd = sceIoOpen(filename, PSP_O_RDONLY, 0777);
+            if (fd < 0) return last_id;
+            sceIoClose(fd);
+        }
+        format = "%s/pic_%04d.bmp";
+        has_ts = 0;
+        has_num = 1;
+    }
+    do {
+        int len = render_picture_path(filename, sizeof(screenshot_filename), format, basedir, last_id, timestamp);
+        if (len < 0) {
+            format = "%s/pic_%04d.bmp";
+            has_ts = 0;
+            len = render_picture_path(filename, sizeof(screenshot_filename), format, basedir, last_id, timestamp);
+            if (len < 0) return -1;
+        }
+        last_id++;
+        if (last_id == MAX_IMAGES)
+            last_id = 0;
+        SceUID fd = sceIoOpen(filename, PSP_O_RDONLY, 0777);
+        if (fd < 0) {
+            return last_id;
+        }
+        sceIoClose(fd);
+    } while (end != last_id);
+    return -1;
 }
 
 int get_eboot_gameid(char *buffer) {
