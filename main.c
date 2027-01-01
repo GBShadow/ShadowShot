@@ -476,8 +476,9 @@ static void pulse_led(int count) {
 
 static void retry_failed_logs(void) {
     if (pending_log_errors & PENDING_BMP_LOG) {
-        const char message[] = "Failed to remove incomplete BMP\n";
-        if (klog_error(screenshot_basedir, message, sizeof(message) - 1) == 0)
+        const char *message = screenshot_format_png ?
+            "Failed to remove incomplete PNG\n" : "Failed to remove incomplete BMP\n";
+        if (klog_error(screenshot_basedir, message, (int)strlen(message)) == 0)
             pending_log_errors &= ~PENDING_BMP_LOG;
     }
     if (pending_log_errors & PENDING_PBP_LOG) {
@@ -527,8 +528,9 @@ static int capture_once(SceSize args, void *argp, int *pbp_created) {
     int shot_result = take_shot(screenshot_filename);
     if (shot_result != 0) {
         if (shot_result == -2) {
-            const char message[] = "Failed to remove incomplete BMP\n";
-            if (klog_error(screenshot_basedir, message, sizeof(message) - 1) < 0) {
+            const char *message = screenshot_format_png ?
+                "Failed to remove incomplete PNG\n" : "Failed to remove incomplete BMP\n";
+            if (klog_error(screenshot_basedir, message, (int)strlen(message)) < 0) {
                 pending_log_errors |= PENDING_BMP_LOG;
                 pulse_led(3);
                 return -2;

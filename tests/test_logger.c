@@ -40,6 +40,7 @@ int main(void) {
     ok &= klog_error("ef0:/PSP/SCREENSHOT", NULL, 4) == -1;
     debug_log_enabled = 0; close_count = 0; length = 0; saved[0] = 0;
     kprintf("ignored %d\n", 1);
+    klog_debug_write("ms0:/PSP/SCREENSHOT", "ignored_direct\n", 15);
     ok &= close_count == 0 && length == 0;
     ok &= klog_error("ms0:/PSP/SCREENSHOT", message, sizeof(message) - 1) == 0 &&
         strcmp(saved, message) == 0;
@@ -50,8 +51,8 @@ int main(void) {
         char big[320];
         memset(big, 'A', sizeof(big) - 1); big[sizeof(big) - 1] = 0;
         open_fail = 0; length = 0; saved[0] = 0;
-        kprintf("%s", big);
-        ok &= length == 255 && saved[254] == 'A' && saved[255] == 0;
+        klog_debug_write("ms0:/PSP/SCREENSHOT", big, (int)strlen(big));
+        ok &= length == 255 && saved[253] == 'A' && saved[254] == '\n' && saved[255] == 0;
     }
     open_fail = 3; length = 0;
     kprintf("unreachable\n");

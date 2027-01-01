@@ -64,8 +64,12 @@ int main(int argc, char **argv)
     reset(); fail_write = 1; ok &= pngWrite(frame, PSP_DISPLAY_PIXEL_FORMAT_8888, 512, "shot.png") == -1 && !file_exists && removed == 1;
     reset(); fail_close = 1; ok &= pngWrite(frame, PSP_DISPLAY_PIXEL_FORMAT_8888, 512, "shot.png") == -1 && !file_exists && removed == 1;
     reset(); fail_write = 2; fail_remove = 1; ok &= pngWrite(frame, PSP_DISPLAY_PIXEL_FORMAT_8888, 512, "shot.png") == -2 && file_exists && removed == 1;
+    reset(); ok &= pngWrite(frame, PSP_DISPLAY_PIXEL_FORMAT_8888, 480, "shot.png") == 0 && output_size > 391952;
+    reset(); ok &= pngWrite(frame, PSP_DISPLAY_PIXEL_FORMAT_565, 512, "shot.png") == 0 && output_size > 391952;
+    reset(); ok &= pngWrite(frame, PSP_DISPLAY_PIXEL_FORMAT_5551, 512, "shot.png") == 0 && output_size > 391952;
+    reset(); ok &= pngWrite(frame, PSP_DISPLAY_PIXEL_FORMAT_4444, 512, "shot.png") == 0 && output_size > 391952;
     free(frame);
     if (!ok) { fputs("PNG test failed\n", stderr); return 1; }
-    puts("PNG: 9 scenarios passed");
+    puts("PNG: 13 scenarios passed");
     return 0;
 }

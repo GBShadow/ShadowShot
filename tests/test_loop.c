@@ -8,7 +8,7 @@ typedef struct { int size, status, exitStatus; } SceKernelThreadInfo;
 #define LED_ON 1
 #define LED_OFF 0
 #define SCE_KERNEL_ERROR_UNKNOWN_THID ((int)0x80020198)
-static int led_calls, led_last, led_off_count, led_on_count, led_error, delay_calls, led_feedback = 1;
+static int led_calls, led_last, led_off_count, led_on_count, led_error, delay_calls, led_feedback = 1, screenshot_format_png = 0;
 static int sceSysconCtrlLED(int led, int state) {
     if (led != SCE_LED_POWER) return -1;
     led_calls++; led_last = state;
@@ -104,6 +104,9 @@ int main(void) {
     pbp_thread_id = 7; created = 1; refer_error = 1;
     ok &= check_pbp_thread(&created) == 1 && pbp_thread_id == 7 && created == 1;
     refer_error = 0; pbp_thread_id = -1;
+    screenshot_format_png = 1; shot_error = -2; log_error = 0; last_log[0] = 0;
+    ok &= capture_once(0, NULL, &created) == 0 && strcmp(last_log, "Failed to remove incomplete PNG\n") == 0;
+    screenshot_format_png = 0;
     if (!ok) { fputs("capture loop test failed\n", stderr); return 1; }
-    puts("capture loop: 27 scenarios passed"); return 0;
+    puts("capture loop: 28 scenarios passed"); return 0;
 }

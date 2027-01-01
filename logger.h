@@ -24,19 +24,17 @@
 #include <stdio.h>
 
 #define LOGFILE "ms0:/prxshot.log"
+#define DEBUG_LOG_MAX 256
 extern int debug_log_enabled;
-extern char debug_buffer[256];
 int kwrite(const char *path, const void *buffer, int buflen);
 int klog_error(const char *basedir, const void *buffer, int buflen);
 void klog_debug_write(const char *basedir, const char *buffer, int buflen);
 
 #define kprintf(...) do { \
     if (debug_log_enabled) { \
-        int _klen = snprintf(debug_buffer, sizeof(debug_buffer), __VA_ARGS__); \
-        if (_klen > 0) { \
-            if (_klen >= (int)sizeof(debug_buffer)) _klen = (int)sizeof(debug_buffer) - 1; \
-            klog_debug_write("ms0:", debug_buffer, _klen); \
-        } \
+        char _kbuf[DEBUG_LOG_MAX]; \
+        int _klen = snprintf(_kbuf, sizeof(_kbuf), __VA_ARGS__); \
+        if (_klen > 0) klog_debug_write("ms0:", _kbuf, _klen); \
     } \
 } while (0)
 

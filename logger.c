@@ -21,7 +21,6 @@
 #include "logger.h"
 
 int debug_log_enabled = 0;
-char debug_buffer[256];
 
 int kwrite(const char *path, const void *buffer, int buflen) {
     int written = 0;
@@ -47,8 +46,15 @@ int klog_error(const char *basedir, const void *buffer, int buflen) {
 }
 
 void klog_debug_write(const char *basedir, const char *buffer, int buflen) {
+    char out[DEBUG_LOG_MAX];
     if (!debug_log_enabled || !buffer || buflen <= 0) return;
-    if (buflen >= (int)sizeof(debug_buffer)) buflen = (int)sizeof(debug_buffer) - 1;
+    if (buflen >= DEBUG_LOG_MAX) {
+        memcpy(out, buffer, DEBUG_LOG_MAX - 2);
+        out[DEBUG_LOG_MAX - 2] = '\n';
+        out[DEBUG_LOG_MAX - 1] = 0;
+        klog_error(basedir ? basedir : "ms0:", out, DEBUG_LOG_MAX - 1);
+        return;
+    }
     klog_error(basedir ? basedir : "ms0:", buffer, buflen);
 }
 
