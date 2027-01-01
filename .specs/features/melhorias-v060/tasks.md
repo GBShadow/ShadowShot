@@ -103,6 +103,7 @@ T7 -> T8
 **Gate**: Build
 
 ### T4: Extrair helper de conversão por linha em `bitmap.c`
+**Status**: Concluída (gate Quick aprovado: `bitmap: 22 scenarios passed` + `verify_bmp.py`).
 **What**: Extrair `bitmapWriteRowRgb` de `bitmap.c` (sem mudar saída BMP) para reaproveitar os 4 formatos (565, 5551, 4444, 8888) e largura real `stride` no encoder PNG.
 **Where**: `bitmap.c`
 **Depends on**: T3

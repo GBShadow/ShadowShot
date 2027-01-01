@@ -14,6 +14,7 @@
 #ifndef __BITMAP_H__
 #define __BITMAP_H__
 
+int bitmapWriteRowRgb(const void *frame_addr, int format, int stride, int y, unsigned char *rgb_out);
 int bitmapWrite(void *frame_addr, void *tmp_buf, int format, int stride, const char *file);
 
 #endif

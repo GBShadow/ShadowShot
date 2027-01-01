@@ -104,10 +104,19 @@ int main(int argc, char **argv)
     }
     reset();
     ok &= bitmapWrite(frame, scratch, PSP_DISPLAY_PIXEL_FORMAT_8888, 479, "test.bmp") < 0 && !file_exists;
+    {
+        unsigned char rgb[480 * 3];
+        frame[(271 * 512) * 4] = 0x12; frame[(271 * 512) * 4 + 1] = 0x34; frame[(271 * 512) * 4 + 2] = 0x56;
+        ok &= bitmapWriteRowRgb(frame, PSP_DISPLAY_PIXEL_FORMAT_8888, 512, 271, rgb) == 0 &&
+              rgb[0] == 0x12 && rgb[1] == 0x34 && rgb[2] == 0x56;
+        ok &= bitmapWriteRowRgb(frame, PSP_DISPLAY_PIXEL_FORMAT_8888, 479, 0, rgb) < 0;
+        ok &= bitmapWriteRowRgb(frame, PSP_DISPLAY_PIXEL_FORMAT_8888, 512, 272, rgb) < 0;
+        ok &= bitmapWriteRowRgb(frame, 99, 512, 0, rgb) < 0;
+    }
     free(frame);
     free(scratch);
     if (argc > 1) ok = 0;
     if (!ok) { fprintf(stderr, "bitmap test failed\n"); return 1; }
-    puts("bitmap: 18 scenarios passed");
+    puts("bitmap: 22 scenarios passed");
     return 0;
 }
